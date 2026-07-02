@@ -126,9 +126,80 @@ async function handleConfigRefresh(payload) {
   await safePost(req);
 }
 
-// server/workspace/hooks/handlers/skillBridge.ts
-import { mkdirSync, readFileSync as readFileSync2, renameSync, rmSync, writeFileSync } from "node:fs";
+// packages/core/dist/collection/paths.js
+var TEMPLATES_PREFIX = "templates/";
+function isSafeTemplatePath(value) {
+  if (value.length === 0 || value.includes("\\") || value.startsWith("/")) return false;
+  return value.split("/").every((seg) => seg.length > 0 && seg !== "." && seg !== ".." && /^[A-Za-z0-9._-]+$/.test(seg));
+}
+function isSafeActionTemplatePath(value) {
+  return value.startsWith(TEMPLATES_PREFIX) && isSafeTemplatePath(value);
+}
+
+// packages/core/dist/skill-bridge/index.js
 import path3 from "node:path";
+import { mkdirSync, readFileSync as readFileSync2, renameSync, rmSync, writeFileSync } from "node:fs";
+var DATA_SKILLS_DIR = path3.join("data", "skills");
+var CLAUDE_SKILLS_DIR = path3.join(".claude", "skills");
+var SKILL_FILENAME = "SKILL.md";
+var SCHEMA_FILENAME = "schema.json";
+var SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+var RM_RE = /^\s*rm\s+((?:-[a-zA-Z]+\s+)+)['"]?data\/skills\/([a-z0-9-]+)\/?['"]?\s*$/;
+var RECURSIVE_FLAG_RE = /[rR]/;
+function dataSkillDir(workspaceRoot2, slug) {
+  return path3.join(workspaceRoot2, DATA_SKILLS_DIR, slug);
+}
+function claudeSkillDir(workspaceRoot2, slug) {
+  return path3.join(workspaceRoot2, CLAUDE_SKILLS_DIR, slug);
+}
+function isAllowlisted(relSegments) {
+  if (relSegments.length === 1) return relSegments[0] === SKILL_FILENAME || relSegments[0] === SCHEMA_FILENAME;
+  return isSafeActionTemplatePath(relSegments.join("/"));
+}
+function bridgeTargetFromDataPath(workspaceRoot2, filePath) {
+  const staging = path3.join(workspaceRoot2, DATA_SKILLS_DIR);
+  const rel = path3.relative(staging, filePath);
+  if (!rel || rel.startsWith("..") || path3.isAbsolute(rel)) return null;
+  const segments = rel.split(path3.sep);
+  if (segments.length < 2) return null;
+  const [slug, ...relSegments] = segments;
+  if (!SLUG_RE.test(slug)) return null;
+  if (!isAllowlisted(relSegments)) return null;
+  return {
+    slug,
+    relSegments
+  };
+}
+function slugFromRmCommand(command) {
+  const match = RM_RE.exec(command);
+  if (!match) return null;
+  const [, flags, slug] = match;
+  if (!RECURSIVE_FLAG_RE.test(flags)) return null;
+  return SLUG_RE.test(slug) ? slug : null;
+}
+function mirrorSkillWrite(workspaceRoot2, target) {
+  const { slug, relSegments } = target;
+  const src = path3.join(dataSkillDir(workspaceRoot2, slug), ...relSegments);
+  const content = readFileSync2(src, "utf-8");
+  const dest = path3.join(claudeSkillDir(workspaceRoot2, slug), ...relSegments);
+  const destDir = path3.dirname(dest);
+  mkdirSync(destDir, { recursive: true });
+  const tmp = path3.join(destDir, `.${path3.basename(dest)}.${process.pid}.tmp`);
+  writeFileSync(tmp, content, "utf-8");
+  renameSync(tmp, dest);
+  return {
+    src,
+    dest
+  };
+}
+function mirrorSkillDelete(workspaceRoot2, slug) {
+  const dest = claudeSkillDir(workspaceRoot2, slug);
+  rmSync(dest, {
+    recursive: true,
+    force: true
+  });
+  return { dest };
+}
 
 // server/utils/errors.ts
 function errorMessage(err, fallback) {
@@ -142,101 +213,38 @@ function errorMessage(err, fallback) {
   return String(err);
 }
 
-// server/workspace/collections/templatePath.ts
-var TEMPLATES_PREFIX = "templates/";
-function isSafeTemplatePath(value) {
-  if (value.length === 0 || value.includes("\\") || value.startsWith("/")) return false;
-  return value.split("/").every((seg) => seg.length > 0 && seg !== "." && seg !== ".." && /^[A-Za-z0-9._-]+$/.test(seg));
-}
-function isSafeActionTemplatePath(value) {
-  return value.startsWith(TEMPLATES_PREFIX) && isSafeTemplatePath(value);
-}
-
 // server/workspace/hooks/handlers/skillBridge.ts
-var DATA_SKILLS_DIR = path3.join("data", "skills");
-var CLAUDE_SKILLS_DIR = path3.join(".claude", "skills");
-var SKILL_FILENAME = "SKILL.md";
-var SCHEMA_FILENAME = "schema.json";
-var SLUG_RE = /^[a-z0-9]+(-[a-z0-9]+)*$/;
-var RM_RE = /^\s*rm\s+((?:-[a-zA-Z]+\s+)+)['"]?data\/skills\/([a-z0-9-]+)\/?['"]?\s*$/;
-var RECURSIVE_FLAG_RE = /[rR]/;
-function dataSkillDir(slug) {
-  return path3.join(workspaceRoot(), DATA_SKILLS_DIR, slug);
-}
-function claudeSkillDir(slug) {
-  return path3.join(workspaceRoot(), CLAUDE_SKILLS_DIR, slug);
-}
-function isAllowlisted(relSegments) {
-  if (relSegments.length === 1) {
-    return relSegments[0] === SKILL_FILENAME || relSegments[0] === SCHEMA_FILENAME;
-  }
-  return isSafeActionTemplatePath(relSegments.join("/"));
-}
-function bridgeTargetFromDataPath(filePath) {
-  const root = workspaceRoot();
-  const staging = path3.join(root, DATA_SKILLS_DIR);
-  const rel = path3.relative(staging, filePath);
-  if (!rel || rel.startsWith("..") || path3.isAbsolute(rel)) return null;
-  const segments = rel.split(path3.sep);
-  if (segments.length < 2) return null;
-  const [slug, ...relSegments] = segments;
-  if (!SLUG_RE.test(slug)) return null;
-  if (!isAllowlisted(relSegments)) return null;
-  return { slug, relSegments };
-}
-function slugFromRmCommand(command) {
-  const match = RM_RE.exec(command);
-  if (!match) return null;
-  const [, flags, slug] = match;
-  if (!RECURSIVE_FLAG_RE.test(flags)) return null;
-  return SLUG_RE.test(slug) ? slug : null;
-}
-function mirrorWrite(target) {
-  const { slug, relSegments } = target;
-  const src = path3.join(dataSkillDir(slug), ...relSegments);
-  const content = readFileSync2(src, "utf-8");
-  const dest = path3.join(claudeSkillDir(slug), ...relSegments);
-  const destDir = path3.dirname(dest);
-  mkdirSync(destDir, { recursive: true });
-  const tmp = path3.join(destDir, `.${path3.basename(dest)}.${process.pid}.tmp`);
-  writeFileSync(tmp, content, "utf-8");
-  renameSync(tmp, dest);
-}
-function mirrorDelete(slug) {
-  rmSync(claudeSkillDir(slug), { recursive: true, force: true });
-}
+var bridgeTargetFromDataPath2 = (filePath) => bridgeTargetFromDataPath(workspaceRoot(), filePath);
+var slugFromRmCommand2 = (command) => slugFromRmCommand(command);
 async function refreshConfig() {
   await safePost(buildAuthPost("/api/config/refresh"));
 }
 async function handleWriteOrEdit(payload) {
   const filePath = extractFilePath(payload);
   if (!filePath) return;
-  const target = bridgeTargetFromDataPath(filePath);
+  const target = bridgeTargetFromDataPath2(filePath);
   if (target === null) return;
-  const { slug, relSegments } = target;
-  const relPath = relSegments.join("/");
+  const relPath = target.relSegments.join("/");
   try {
-    mirrorWrite(target);
+    const { src, dest } = mirrorSkillWrite(workspaceRoot(), target);
     await refreshConfig();
-    const srcPath = path3.join(dataSkillDir(slug), ...relSegments);
-    const destPath = path3.join(claudeSkillDir(slug), ...relSegments);
-    await serverLog("skill-bridge", `mirrored ${srcPath} \u2192 ${destPath}`, { data: { slug, relPath, op: "write" } });
+    await serverLog("skill-bridge", `mirrored ${src} \u2192 ${dest}`, { data: { slug: target.slug, relPath, op: "write" } });
   } catch (err) {
-    await serverLog("skill-bridge", `mirror write failed for slug=${slug} (${relPath})`, {
+    await serverLog("skill-bridge", `mirror write failed for slug=${target.slug} (${relPath})`, {
       level: "error",
-      data: { slug, relPath, error: errorMessage(err) }
+      data: { slug: target.slug, relPath, error: errorMessage(err) }
     });
   }
 }
 async function handleBash(payload) {
   const command = extractCommand(payload);
   if (!command) return;
-  const slug = slugFromRmCommand(command);
+  const slug = slugFromRmCommand2(command);
   if (slug === null) return;
   try {
-    mirrorDelete(slug);
+    const { dest } = mirrorSkillDelete(workspaceRoot(), slug);
     await refreshConfig();
-    await serverLog("skill-bridge", `removed ${claudeSkillDir(slug)}`, { data: { slug, op: "delete" } });
+    await serverLog("skill-bridge", `removed ${dest}`, { data: { slug, op: "delete" } });
   } catch (err) {
     await serverLog("skill-bridge", `mirror delete failed for slug=${slug}`, {
       level: "error",
