@@ -140,6 +140,25 @@ const HOST_API_ROUTES = {
     upload: "/api/attachments",
   },
 
+  // Sharing: pack an HTML artifact + its referenced local assets into a
+  // self-contained zip (index.html + assets/), streamed as a download.
+  // `packMarkdown` renders markdown / a wiki page to a self-contained
+  // HTML (images inlined) and zips that.
+  share: {
+    pack: "/api/share/pack",
+    packMarkdown: "/api/share/pack-markdown",
+  },
+
+  // Remote host over Firestore (phase 1). The server signs in to Firebase as
+  // the user (connect, body carries a browser-minted Google idToken), runs the
+  // command-loop + presence heartbeat, and exposes its running state. See
+  // plans/feat-remote-host-firestore-list-collections.md.
+  remoteHost: {
+    connect: "/api/remote-host/connect",
+    disconnect: "/api/remote-host/disconnect",
+    status: "/api/remote-host/status",
+  },
+
   mcpTools: {
     list: "/api/mcp-tools",
     invoke: "/api/mcp-tools/:tool",
@@ -274,6 +293,26 @@ const HOST_API_ROUTES = {
     /** GET ?id=<viewId> → the custom view's HTML file (global-bearer auth),
      *  read from data/skills/:slug/views/. The parent renders it sandboxed. */
     viewFile: "/api/collections/:slug/view-file",
+    /** GET ?id=<viewId>&locale=<tag> → a mobile (`target: "mobile"`) custom
+     *  view wrapped into its sandboxed srcdoc (global-bearer auth) →
+     *  { view, srcdoc, bytes }. Same builder as the command channel's
+     *  `getRemoteView`, so the desktop phone-frame preview renders the exact
+     *  artifact the phone receives (plans/feat-remote-custom-view.md). */
+    remoteView: "/api/collections/:slug/remote-view",
+    /** POST { op: "update"|"delete", id, patch? } → apply one mutate on behalf
+     *  of a `target: "mobile"` view, authorized by that view's declared
+     *  editableFields / allowDelete and enforced host-side (global-bearer auth).
+     *  The desktop phone-frame preview's write channel — same builder the
+     *  command channel's `mutateRemoteViewItem` uses, so preview === phone
+     *  (plans/feat-remote-writable-view.md). */
+    remoteViewMutate: "/api/collections/:slug/remote-view/:viewId/mutate",
+    /** GET ?offset&limit&fields=<csv> → one page of a `target: "mobile"` view's
+     *  records with its declared `imageFields` inlined as `data:` URL thumbnails
+     *  (global-bearer auth) → { page, inlined, omitted }. Same builder as the
+     *  command channel's `getRemoteViewItems`, so the desktop phone-frame preview
+     *  pages the exact data (incl. real thumbnails) the phone will
+     *  (plans/feat-remote-view-images.md). */
+    remoteViewItems: "/api/collections/:slug/remote-view/:viewId/items",
     /** GET ?id=<viewId>&locale=<tag> → translation dict for one custom view
      *  (global-bearer auth) → { locale, dict }. `dict` is the host-picked
      *  flat map for the requested locale (fallback `"en"`, else `{}`); the

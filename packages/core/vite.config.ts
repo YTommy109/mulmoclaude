@@ -23,6 +23,12 @@ export default defineConfig({
         "collection/paths": "src/collection/server/templatePath.ts",
         "collection/registry/index": "src/collection/registry/index.ts",
         "collection/registry/server/index": "src/collection/registry/server/index.ts",
+        "wiki/index": "src/wiki/index.ts",
+        "wiki/server/index": "src/wiki/server/index.ts",
+        // Lightweight path helpers as their own entry (no js-yaml / engine)
+        // so the hook sidecar can import `wikiSlugFromAbsPath` without
+        // bundling the whole read-engine. Mirrors `collection/paths`.
+        "wiki/paths": "src/wiki/server/paths.ts",
         "feeds/index": "src/feeds/index.ts",
         "feeds/server/index": "src/feeds/server/index.ts",
         "feeds/paths": "src/feeds/paths.ts",
@@ -34,12 +40,15 @@ export default defineConfig({
         "whisper/index": "src/whisper/index.ts",
         "whisper/client": "src/whisper/client.ts",
         "translation/client": "src/translation/client.ts",
+        // Browser-safe remote custom-view contract (phase 3) — consumed by the
+        // host server, the desktop phone-frame preview, and mulmoserver.
+        "remote-view/index": "src/remote-view/index.ts",
       },
       formats: ["es", "cjs"],
       fileName: (format, entryName) => `${entryName}.${format === "es" ? "js" : "cjs"}`,
     },
     rollupOptions: {
-      external: [/^node:/, /^@receptron\//, "zod", "gui-chat-protocol", "fast-xml-parser"],
+      external: [/^node:/, /^@receptron\//, "zod", "gui-chat-protocol", "fast-xml-parser", "js-yaml"],
       output: { exports: "named" },
     },
     minify: false,

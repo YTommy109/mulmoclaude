@@ -23,6 +23,8 @@
 
 const enMessages = {
   common: {
+    downloadZip: "ZIP",
+    downloadFailed: "Download failed",
     save: "Save",
     cancel: "Cancel",
     loading: "Loading...",
@@ -74,6 +76,7 @@ const enMessages = {
       all: "All",
       unread: "Unread",
       bookmarked: "Bookmarked",
+      longRunning: "Long-running (24h+)",
       human: "Human",
       scheduler: "Scheduler",
       skill: "Skill",
@@ -136,6 +139,21 @@ const enMessages = {
     showDetails: "Show details",
     hideDetails: "Hide details",
     retry: "Retry",
+  },
+  remoteHost: {
+    title: "Remote host",
+    online: "Remote host online",
+    offline: "Remote host offline",
+    uid: "uid {uid}",
+    signIn: "Sign in with Google",
+    connecting: "Connecting…",
+    disconnect: "Disconnect",
+    disconnecting: "Disconnecting…",
+    noToken: "Google sign-in returned no idToken",
+    connectFailed: "Connect failed",
+    disconnectFailed: "Disconnect failed",
+    signInFailed: "Google sign-in failed",
+    statusFailed: "Failed to load status",
   },
   sidebarHeader: {
     home: "Go to latest chat",
@@ -385,6 +403,9 @@ const enMessages = {
     closeFile: "Close file",
   },
   fileContentRenderer: {
+    download: "ZIP",
+    downloadZip: "Download as a self-contained zip (assets bundled)",
+    downloadError: "Download failed",
     selectFile: "Select a file",
     htmlPreview: "HTML preview",
     pdfPreview: "PDF preview",
@@ -925,6 +946,10 @@ const enMessages = {
     marpSplitEnter: "Edit source side-by-side with preview",
     marpSplitExit: "Hide source editor",
     marpSplitEditorLabel: "Source",
+  },
+  markdownMermaid: {
+    loadFailed: "⚠ Mermaid failed to load: {error}",
+    renderFailed: "⚠ Mermaid render failed: {error}",
   },
   pluginTextResponse: {
     pdf: "PDF",

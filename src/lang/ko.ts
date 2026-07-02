@@ -8,6 +8,8 @@
 
 const koMessages = {
   common: {
+    downloadZip: "ZIP",
+    downloadFailed: "다운로드 실패",
     save: "저장",
     cancel: "취소",
     loading: "불러오는 중...",
@@ -59,6 +61,7 @@ const koMessages = {
       all: "전체",
       unread: "읽지 않음",
       bookmarked: "북마크",
+      longRunning: "장기 (24h+)",
       human: "사람",
       scheduler: "스케줄러",
       skill: "스킬",
@@ -123,6 +126,21 @@ const koMessages = {
     showDetails: "세부 정보 표시",
     hideDetails: "세부 정보 숨기기",
     retry: "다시 시도",
+  },
+  remoteHost: {
+    title: "원격 호스트",
+    online: "원격 호스트 온라인",
+    offline: "원격 호스트 오프라인",
+    uid: "uid {uid}",
+    signIn: "Google로 로그인",
+    connecting: "연결 중…",
+    disconnect: "연결 해제",
+    disconnecting: "연결 해제 중…",
+    noToken: "Google 로그인에서 idToken을 반환하지 않았습니다",
+    connectFailed: "연결 실패",
+    disconnectFailed: "연결 해제 실패",
+    signInFailed: "Google 로그인 실패",
+    statusFailed: "상태를 불러오지 못했습니다",
   },
   sidebarHeader: {
     home: "최신 채팅으로 이동",
@@ -368,6 +386,9 @@ const koMessages = {
     closeFile: "파일 닫기",
   },
   fileContentRenderer: {
+    download: "ZIP",
+    downloadZip: "자체 포함 zip으로 다운로드(에셋 포함)",
+    downloadError: "다운로드 실패",
     selectFile: "파일을 선택하세요",
     htmlPreview: "HTML 미리보기",
     pdfPreview: "PDF 미리보기",
@@ -899,6 +920,10 @@ const koMessages = {
     marpSplitEnter: "소스를 나란히 편집",
     marpSplitExit: "소스 편집기 닫기",
     marpSplitEditorLabel: "소스",
+  },
+  markdownMermaid: {
+    loadFailed: "⚠ Mermaid 로드 실패: {error}",
+    renderFailed: "⚠ Mermaid 렌더링 실패: {error}",
   },
   pluginTextResponse: {
     pdf: "PDF",

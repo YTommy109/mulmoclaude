@@ -7,6 +7,8 @@
 
 const zhMessages = {
   common: {
+    downloadZip: "ZIP",
+    downloadFailed: "下载失败",
     save: "保存",
     cancel: "取消",
     loading: "加载中...",
@@ -57,6 +59,7 @@ const zhMessages = {
       all: "全部",
       unread: "未读",
       bookmarked: "已收藏",
+      longRunning: "长期 (24h+)",
       human: "人工",
       scheduler: "调度器",
       skill: "技能",
@@ -118,6 +121,21 @@ const zhMessages = {
     showDetails: "显示详情",
     hideDetails: "隐藏详情",
     retry: "重试",
+  },
+  remoteHost: {
+    title: "远程主机",
+    online: "远程主机在线",
+    offline: "远程主机离线",
+    uid: "uid {uid}",
+    signIn: "使用 Google 登录",
+    connecting: "连接中…",
+    disconnect: "断开连接",
+    disconnecting: "断开中…",
+    noToken: "Google 登录未返回 idToken",
+    connectFailed: "连接失败",
+    disconnectFailed: "断开连接失败",
+    signInFailed: "Google 登录失败",
+    statusFailed: "加载状态失败",
   },
   sidebarHeader: {
     home: "前往最新对话",
@@ -360,6 +378,9 @@ const zhMessages = {
     closeFile: "关闭文件",
   },
   fileContentRenderer: {
+    download: "ZIP",
+    downloadZip: "下载为自包含 zip(含资源)",
+    downloadError: "下载失败",
     selectFile: "请选择一个文件",
     htmlPreview: "HTML 预览",
     pdfPreview: "PDF 预览",
@@ -889,6 +910,10 @@ const zhMessages = {
     marpSplitEnter: "并排编辑源代码",
     marpSplitExit: "关闭源代码编辑器",
     marpSplitEditorLabel: "源代码",
+  },
+  markdownMermaid: {
+    loadFailed: "⚠ Mermaid 加载失败: {error}",
+    renderFailed: "⚠ Mermaid 渲染失败: {error}",
   },
   pluginTextResponse: {
     pdf: "PDF",

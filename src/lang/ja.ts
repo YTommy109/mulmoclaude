@@ -8,6 +8,8 @@
 
 const jaMessages = {
   common: {
+    downloadZip: "ZIP",
+    downloadFailed: "ダウンロードに失敗しました",
     save: "保存",
     cancel: "キャンセル",
     loading: "読み込み中...",
@@ -59,6 +61,7 @@ const jaMessages = {
       all: "すべて",
       unread: "未読",
       bookmarked: "ブックマーク",
+      longRunning: "長期 (24h+)",
       human: "手動",
       scheduler: "スケジューラ",
       skill: "スキル",
@@ -121,6 +124,21 @@ const jaMessages = {
     showDetails: "詳細を表示",
     hideDetails: "詳細を隠す",
     retry: "再試行",
+  },
+  remoteHost: {
+    title: "リモートホスト",
+    online: "リモートホスト: オンライン",
+    offline: "リモートホスト: オフライン",
+    uid: "uid {uid}",
+    signIn: "Google でサインイン",
+    connecting: "接続中…",
+    disconnect: "切断",
+    disconnecting: "切断中…",
+    noToken: "Google サインインで idToken が取得できませんでした",
+    connectFailed: "接続に失敗しました",
+    disconnectFailed: "切断に失敗しました",
+    signInFailed: "Google サインインに失敗しました",
+    statusFailed: "状態の取得に失敗しました",
   },
   sidebarHeader: {
     home: "最新のチャットに移動",
@@ -368,6 +386,9 @@ const jaMessages = {
     closeFile: "ファイルを閉じる",
   },
   fileContentRenderer: {
+    download: "ZIP",
+    downloadZip: "自己完結zipでダウンロード（アセット同梱）",
+    downloadError: "ダウンロードに失敗しました",
     selectFile: "ファイルを選択してください",
     htmlPreview: "HTML プレビュー",
     pdfPreview: "PDF プレビュー",
@@ -899,6 +920,10 @@ const jaMessages = {
     marpSplitEnter: "ソースを並べて編集",
     marpSplitExit: "ソースエディタを閉じる",
     marpSplitEditorLabel: "ソース",
+  },
+  markdownMermaid: {
+    loadFailed: "⚠ Mermaid の読み込みに失敗しました: {error}",
+    renderFailed: "⚠ Mermaid の描画に失敗しました: {error}",
   },
   pluginTextResponse: {
     pdf: "PDF",

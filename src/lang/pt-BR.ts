@@ -3,6 +3,8 @@
 
 const ptBRMessages = {
   common: {
+    downloadZip: "ZIP",
+    downloadFailed: "Falha no download",
     save: "Salvar",
     cancel: "Cancelar",
     loading: "Carregando...",
@@ -52,6 +54,7 @@ const ptBRMessages = {
       all: "Todas",
       unread: "Não lidas",
       bookmarked: "Favoritas",
+      longRunning: "De longa duração (24h+)",
       human: "Pessoa",
       scheduler: "Agendador",
       skill: "Skill",
@@ -116,6 +119,21 @@ const ptBRMessages = {
     showDetails: "Mostrar detalhes",
     hideDetails: "Ocultar detalhes",
     retry: "Tentar novamente",
+  },
+  remoteHost: {
+    title: "Host remoto",
+    online: "Host remoto on-line",
+    offline: "Host remoto off-line",
+    uid: "uid {uid}",
+    signIn: "Entrar com o Google",
+    connecting: "Conectando…",
+    disconnect: "Desconectar",
+    disconnecting: "Desconectando…",
+    noToken: "O login do Google não retornou idToken",
+    connectFailed: "Falha ao conectar",
+    disconnectFailed: "Falha ao desconectar",
+    signInFailed: "Falha ao entrar com o Google",
+    statusFailed: "Falha ao carregar o status",
   },
   sidebarHeader: {
     home: "Ir para o chat mais recente",
@@ -364,6 +382,9 @@ const ptBRMessages = {
     closeFile: "Fechar arquivo",
   },
   fileContentRenderer: {
+    download: "ZIP",
+    downloadZip: "Baixar como zip autônomo (recursos incluídos)",
+    downloadError: "Falha no download",
     selectFile: "Selecione um arquivo",
     htmlPreview: "Pré-visualização HTML",
     pdfPreview: "Pré-visualização PDF",
@@ -900,6 +921,10 @@ const ptBRMessages = {
     marpSplitEnter: "Editar o código fonte ao lado da visualização",
     marpSplitExit: "Fechar o editor de código",
     marpSplitEditorLabel: "Código",
+  },
+  markdownMermaid: {
+    loadFailed: "⚠ Falha ao carregar o Mermaid: {error}",
+    renderFailed: "⚠ Falha ao renderizar o Mermaid: {error}",
   },
   pluginTextResponse: {
     pdf: "PDF",

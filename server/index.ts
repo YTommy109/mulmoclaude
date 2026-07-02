@@ -17,6 +17,8 @@ import imageRoutes from "./api/routes/image.js";
 import attachmentRoutes from "./api/routes/attachment.js";
 import transcribeRoutes from "./api/routes/transcribe.js";
 import presentHtmlRoutes from "./api/routes/presentHtml.js";
+import shareRoutes from "./api/routes/share.js";
+import remoteHostRoutes from "./api/routes/remoteHost.js";
 import presentSvgRoutes from "./api/routes/presentSvg.js";
 import chartRoutes from "./api/routes/chart.js";
 import rolesRoutes from "./api/routes/roles.js";
@@ -66,7 +68,8 @@ import { announceOptionalDeps } from "./system/announceOptionalDeps.js";
 import { migrateLegacyBillingPresets } from "./workspace/billing-migration.js";
 import { APP_VERSION } from "./system/appVersion.js";
 import { createChatService } from "@mulmobridge/chat-service";
-import { readSessionJsonl } from "./utils/files/session-io.js";
+import { readSessionJsonl, readSessionMeta } from "./utils/files/session-io.js";
+import { resolveBridgeSessionRole } from "./api/bridge/sessionRole.js";
 import { onSessionEvent, initSessionStore } from "./events/session-store/index.js";
 import { initFileChangePublisher } from "./events/file-change.js";
 import { initCollectionChangePublisher } from "./events/collection-change.js";
@@ -666,6 +669,8 @@ app.use(imageRoutes);
 app.use(attachmentRoutes);
 app.use(transcribeRoutes);
 app.use(presentHtmlRoutes);
+app.use(shareRoutes);
+app.use(remoteHostRoutes);
 app.use(presentSvgRoutes);
 app.use(chartRoutes);
 app.use(rolesRoutes);
@@ -698,6 +703,12 @@ async function listSessionsForBridge(opts: { limit: number; offset: number }) {
     updatedAt: row.summary.updatedAt,
   }));
   return { sessions, total };
+}
+// See `resolveBridgeSessionRole` for the safe-id shape check + IO-error
+// degradation contract (extracted for direct unit testing under
+// test/server/api/bridge/test_sessionRole.ts; codex review on #1895).
+async function getSessionRoleForBridge(sessionId: string): Promise<string | null> {
+  return resolveBridgeSessionRole(sessionId, readSessionMeta);
 }
 async function getSessionHistoryForBridge(sessionId: string, opts: { limit: number; offset: number }) {
   const content = await readSessionJsonl(sessionId);
@@ -750,6 +761,7 @@ const chatService = createChatService({
   tokenProvider: getCurrentToken,
   listSessions: listSessionsForBridge,
   getSessionHistory: getSessionHistoryForBridge,
+  getSessionRole: getSessionRoleForBridge,
   listRegisteredSkills,
 });
 app.use(chatService.router);
@@ -926,7 +938,10 @@ function maybeForceChatIndexBackfill(): void {
   // debugging the indexer itself.
   if (!env.chatIndexForceRunOnStartup) return;
   log.info("chat-index", "CHAT_INDEX_FORCE_RUN_ON_STARTUP=1 — running now");
-  backfillAllSessions()
+  // The startup switch is opt-in and its whole point is "regenerate
+  // every summary now"; pass `force: true` so it doesn't silently
+  // become a no-op after #1929's content-changed gate lands.
+  backfillAllSessions({ force: true })
     .then((result) => {
       log.info("chat-index", "startup backfill complete", {
         indexed: result.indexed,
@@ -1137,7 +1152,16 @@ async function startRuntimeServices(httpServer: ReturnType<typeof app.listen>, p
       id: "system:chat-index",
       name: "Chat index backfill",
       description: "Generate AI titles + summaries for un-indexed sessions",
-      schedule: { type: SCHEDULE_TYPES.interval, intervalMs: ONE_HOUR_MS },
+      // Every 6 hours. The primary trigger is the agent finally-hook
+      // (per-turn, 15-min throttle), so the scheduler exists only to
+      // catch strays: a turn skipped by isFresh whose session then
+      // went idle, an out-of-band jsonl edit, or a mid-turn server
+      // crash. Since #1929 the per-tick work is O(stat + entry read)
+      // for unchanged sessions — cheap — but there's still no UX
+      // reason to run it more often than every few hours, and less
+      // frequent runs match a user's expectation of "quiet
+      // background maintenance".
+      schedule: { type: SCHEDULE_TYPES.interval, intervalMs: 6 * ONE_HOUR_MS },
       missedRunPolicy: MISSED_RUN_POLICIES.runOnce,
       run: () => backfillAllSessions().then(() => {}),
     },

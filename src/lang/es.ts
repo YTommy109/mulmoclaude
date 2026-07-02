@@ -8,6 +8,8 @@
 
 const esMessages = {
   common: {
+    downloadZip: "ZIP",
+    downloadFailed: "Error al descargar",
     save: "Guardar",
     cancel: "Cancelar",
     loading: "Cargando...",
@@ -57,6 +59,7 @@ const esMessages = {
       all: "Todas",
       unread: "No leídas",
       bookmarked: "Marcadas",
+      longRunning: "De larga duración (24h+)",
       human: "Persona",
       scheduler: "Programador",
       skill: "Skill",
@@ -121,6 +124,21 @@ const esMessages = {
     showDetails: "Mostrar detalles",
     hideDetails: "Ocultar detalles",
     retry: "Reintentar",
+  },
+  remoteHost: {
+    title: "Host remoto",
+    online: "Host remoto en línea",
+    offline: "Host remoto sin conexión",
+    uid: "uid {uid}",
+    signIn: "Iniciar sesión con Google",
+    connecting: "Conectando…",
+    disconnect: "Desconectar",
+    disconnecting: "Desconectando…",
+    noToken: "El inicio de sesión de Google no devolvió idToken",
+    connectFailed: "Error al conectar",
+    disconnectFailed: "Error al desconectar",
+    signInFailed: "Error al iniciar sesión con Google",
+    statusFailed: "Error al cargar el estado",
   },
   sidebarHeader: {
     home: "Ir al chat más reciente",
@@ -372,6 +390,9 @@ const esMessages = {
     closeFile: "Cerrar archivo",
   },
   fileContentRenderer: {
+    download: "ZIP",
+    downloadZip: "Descargar como zip autónomo (recursos incluidos)",
+    downloadError: "Error al descargar",
     selectFile: "Selecciona un archivo",
     htmlPreview: "Vista previa HTML",
     pdfPreview: "Vista previa PDF",
@@ -911,6 +932,10 @@ const esMessages = {
     marpSplitEnter: "Editar la fuente junto a la vista previa",
     marpSplitExit: "Cerrar el editor de la fuente",
     marpSplitEditorLabel: "Fuente",
+  },
+  markdownMermaid: {
+    loadFailed: "⚠ Error al cargar Mermaid: {error}",
+    renderFailed: "⚠ Error al renderizar Mermaid: {error}",
   },
   pluginTextResponse: {
     pdf: "PDF",

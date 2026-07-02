@@ -3,6 +3,8 @@
 
 const deMessages = {
   common: {
+    downloadZip: "ZIP",
+    downloadFailed: "Download fehlgeschlagen",
     save: "Speichern",
     cancel: "Abbrechen",
     loading: "Wird geladen...",
@@ -52,6 +54,7 @@ const deMessages = {
       all: "Alle",
       unread: "Ungelesen",
       bookmarked: "Gemerkt",
+      longRunning: "Langlaufend (24h+)",
       human: "Mensch",
       scheduler: "Scheduler",
       skill: "Skill",
@@ -118,6 +121,21 @@ const deMessages = {
     showDetails: "Details anzeigen",
     hideDetails: "Details ausblenden",
     retry: "Erneut versuchen",
+  },
+  remoteHost: {
+    title: "Remote-Host",
+    online: "Remote-Host online",
+    offline: "Remote-Host offline",
+    uid: "uid {uid}",
+    signIn: "Mit Google anmelden",
+    connecting: "Verbinden…",
+    disconnect: "Trennen",
+    disconnecting: "Wird getrennt…",
+    noToken: "Google-Anmeldung hat kein idToken zurückgegeben",
+    connectFailed: "Verbindung fehlgeschlagen",
+    disconnectFailed: "Trennen fehlgeschlagen",
+    signInFailed: "Google-Anmeldung fehlgeschlagen",
+    statusFailed: "Status konnte nicht geladen werden",
   },
   sidebarHeader: {
     home: "Zum neuesten Chat",
@@ -370,6 +388,9 @@ const deMessages = {
     closeFile: "Datei schließen",
   },
   fileContentRenderer: {
+    download: "ZIP",
+    downloadZip: "Als eigenständiges ZIP herunterladen (Assets gebündelt)",
+    downloadError: "Download fehlgeschlagen",
     selectFile: "Datei auswählen",
     htmlPreview: "HTML-Vorschau",
     pdfPreview: "PDF-Vorschau",
@@ -913,6 +934,10 @@ const deMessages = {
     marpSplitEnter: "Quelle neben der Vorschau bearbeiten",
     marpSplitExit: "Quelleneditor schließen",
     marpSplitEditorLabel: "Quelle",
+  },
+  markdownMermaid: {
+    loadFailed: "⚠ Mermaid konnte nicht geladen werden: {error}",
+    renderFailed: "⚠ Mermaid-Rendering fehlgeschlagen: {error}",
   },
   pluginTextResponse: {
     pdf: "PDF",

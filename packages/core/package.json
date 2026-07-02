@@ -1,7 +1,7 @@
 {
   "name": "@mulmoclaude/core",
-  "version": "0.2.16",
-  "description": "Shared server-side core for MulmoClaude and MulmoTerminal — the always-shipped-together subsystems consolidated behind subpath exports so the two hosts can't drift. Server-only except the browser-safe ./whisper/client, ./workspace-setup/slug and ./translation/client entries. All host specifics are injected.",
+  "version": "0.8.0",
+  "description": "Shared server-side core for MulmoClaude and MulmoTerminal — the always-shipped-together subsystems consolidated behind subpath exports so the two hosts can't drift. Server-only except the browser-safe ./whisper/client, ./workspace-setup/slug, ./translation/client and ./remote-view entries. All host specifics are injected.",
   "type": "module",
   "exports": {
     "./collection": {
@@ -33,6 +33,24 @@
       "import": "./dist/collection/registry/server/index.js",
       "require": "./dist/collection/registry/server/index.cjs",
       "default": "./dist/collection/registry/server/index.js"
+    },
+    "./wiki": {
+      "types": "./dist/wiki/index.d.ts",
+      "import": "./dist/wiki/index.js",
+      "require": "./dist/wiki/index.cjs",
+      "default": "./dist/wiki/index.js"
+    },
+    "./wiki/server": {
+      "types": "./dist/wiki/server/index.d.ts",
+      "import": "./dist/wiki/server/index.js",
+      "require": "./dist/wiki/server/index.cjs",
+      "default": "./dist/wiki/server/index.js"
+    },
+    "./wiki/paths": {
+      "types": "./dist/wiki/server/paths.d.ts",
+      "import": "./dist/wiki/paths.js",
+      "require": "./dist/wiki/paths.cjs",
+      "default": "./dist/wiki/paths.js"
     },
     "./feeds": {
       "types": "./dist/feeds/index.d.ts",
@@ -94,6 +112,12 @@
       "require": "./dist/whisper/client.cjs",
       "default": "./dist/whisper/client.js"
     },
+    "./remote-view": {
+      "types": "./dist/remote-view/index.d.ts",
+      "import": "./dist/remote-view/index.js",
+      "require": "./dist/remote-view/index.cjs",
+      "default": "./dist/remote-view/index.js"
+    },
     "./translation/client": {
       "types": "./dist/translation/client.d.ts",
       "import": "./dist/translation/client.js",
@@ -125,6 +149,7 @@
   },
   "dependencies": {
     "fast-xml-parser": "^5.9.3",
+    "js-yaml": "^5.2.0",
     "zod": "^4.4.3"
   },
   "peerDependencies": {
@@ -133,11 +158,11 @@
   },
   "devDependencies": {
     "@receptron/task-scheduler": "*",
-    "@types/node": "^26.0.1",
+    "@types/node": "^26.1.0",
     "gui-chat-protocol": "^0.4.0",
     "tsx": "^4.22.4",
     "typescript": "^6.0.3",
-    "vite": "^8.1.0",
+    "vite": "^8.1.2",
     "vite-plugin-dts": "^5.0.3"
   },
   "license": "MIT"

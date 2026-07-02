@@ -3,6 +3,8 @@
 
 const frMessages = {
   common: {
+    downloadZip: "ZIP",
+    downloadFailed: "Échec du téléchargement",
     save: "Enregistrer",
     cancel: "Annuler",
     loading: "Chargement...",
@@ -52,6 +54,7 @@ const frMessages = {
       all: "Toutes",
       unread: "Non lues",
       bookmarked: "Favoris",
+      longRunning: "Longue durée (24h+)",
       human: "Humain",
       scheduler: "Planificateur",
       skill: "Skill",
@@ -116,6 +119,21 @@ const frMessages = {
     showDetails: "Afficher les détails",
     hideDetails: "Masquer les détails",
     retry: "Réessayer",
+  },
+  remoteHost: {
+    title: "Hôte distant",
+    online: "Hôte distant en ligne",
+    offline: "Hôte distant hors ligne",
+    uid: "uid {uid}",
+    signIn: "Se connecter avec Google",
+    connecting: "Connexion…",
+    disconnect: "Déconnecter",
+    disconnecting: "Déconnexion…",
+    noToken: "La connexion Google n'a renvoyé aucun idToken",
+    connectFailed: "Échec de la connexion",
+    disconnectFailed: "Échec de la déconnexion",
+    signInFailed: "Échec de la connexion Google",
+    statusFailed: "Échec du chargement de l'état",
   },
   sidebarHeader: {
     home: "Aller à la dernière conversation",
@@ -366,6 +384,9 @@ const frMessages = {
     closeFile: "Fermer le fichier",
   },
   fileContentRenderer: {
+    download: "ZIP",
+    downloadZip: "Télécharger en zip autonome (ressources incluses)",
+    downloadError: "Échec du téléchargement",
     selectFile: "Sélectionnez un fichier",
     htmlPreview: "Aperçu HTML",
     pdfPreview: "Aperçu PDF",
@@ -901,6 +922,10 @@ const frMessages = {
     marpSplitEnter: "Modifier la source en parallèle de l'aperçu",
     marpSplitExit: "Fermer l'éditeur de source",
     marpSplitEditorLabel: "Source",
+  },
+  markdownMermaid: {
+    loadFailed: "⚠ Échec du chargement de Mermaid : {error}",
+    renderFailed: "⚠ Échec du rendu Mermaid : {error}",
   },
   pluginTextResponse: {
     pdf: "PDF",
