@@ -8,6 +8,8 @@
 
 const jaMessages = {
   common: {
+    downloadZip: "ZIP",
+    downloadFailed: "ダウンロードに失敗しました",
     save: "保存",
     cancel: "キャンセル",
     loading: "読み込み中...",
@@ -54,11 +56,17 @@ const jaMessages = {
       stop: "音声入力を停止",
     },
   },
+  cspViolation: {
+    notice:
+      "⚠ ビューが {host} を読み込もうとしましたが、コンテンツセキュリティポリシー（{directive}）でブロックされました。許可するには config/csp.json にこのホストを追加してください（信頼できる場合のみ）。",
+    dismiss: "閉じる",
+  },
   sessionHistoryPanel: {
     filters: {
       all: "すべて",
       unread: "未読",
       bookmarked: "ブックマーク",
+      longRunning: "長期 (24h+)",
       human: "手動",
       scheduler: "スケジューラ",
       skill: "スキル",
@@ -122,6 +130,24 @@ const jaMessages = {
     hideDetails: "詳細を隠す",
     retry: "再試行",
   },
+  remoteHost: {
+    title: "リモートホスト",
+    online: "リモートホスト: オンライン",
+    offline: "リモートホスト: オフライン",
+    uid: "uid {uid}",
+    signIn: "Google でサインイン",
+    connecting: "接続中…",
+    disconnect: "切断",
+    disconnecting: "切断中…",
+    noToken: "Google サインインで idToken が取得できませんでした",
+    connectFailed: "接続に失敗しました",
+    disconnectFailed: "切断に失敗しました",
+    signInFailed: "Google サインインに失敗しました",
+    statusFailed: "状態の取得に失敗しました",
+    description: "リモートアクセスを有効にすると、モバイルデバイスからこの MulmoClaude のコレクションとフィードに接続できます。",
+    howTo: "モバイルから {url} を開き、同じ Google アカウントでサインインしてください。",
+    customViewHint: "モバイル向けのビューが必要な場合は、通常の custom view ではなく {keyword} を作るように Claude に依頼してください。",
+  },
   sidebarHeader: {
     home: "最新のチャットに移動",
     toolCallHistory: "ツール呼び出し履歴",
@@ -163,6 +189,9 @@ const jaMessages = {
     recent: "最近",
     reference: "参照",
     readOnlyBadge: "RO",
+    showSystemFiles: "システムファイルを表示",
+    showSystemFilesTitle:
+      "エージェント内部の top-level ディレクトリ (conversations/ や feeds/ など) をユーザーデータ (data/ artifacts/ config/) と合わせて表示します。",
   },
   fileTree: {
     workspace: "（ワークスペース）",
@@ -214,6 +243,8 @@ const jaMessages = {
       photos: "写真",
       model: "モデル",
       voice: "音声",
+      chatIndex: "チャットインデックス",
+      journal: "ジャーナル",
       skills: "スキル",
       roles: "ロール",
     },
@@ -271,6 +302,42 @@ const jaMessages = {
       ready: "モデルの準備が完了しました",
       downloadError: "モデルのダウンロードに失敗しました。",
       retry: "再試行",
+      loadError: "設定の読み込みに失敗しました",
+      saveError: "保存に失敗しました",
+    },
+    chatIndexTab: {
+      description:
+        "チャット履歴の AI タイトル/サマリー自動生成の設定です。デフォルトは off で、自動化系のセッション（scheduler / system worker）は on にしても常に除外されます。人間のセッションのみターン終了時に 1 回要約が走ります。",
+      modeLabel: "チャットインデックスのモデル",
+      helperText: "Haiku は安価。Sonnet は長く話題が移るセッションでタイトル品質が高くなります。",
+      mode: {
+        off: "オフ",
+        haiku: "Haiku",
+        sonnet: "Sonnet",
+      },
+      status: {
+        off: "インデックス作成: オフ",
+        haiku: "Haiku でインデックス作成中",
+        sonnet: "Sonnet でインデックス作成中",
+      },
+      loadError: "設定の読み込みに失敗しました",
+      saveError: "保存に失敗しました",
+    },
+    journalTab: {
+      description:
+        "ジャーナル日次パスの設定です。最近のチャットセッションを journal/*.md に要約し、恒久メモリ（memory.md）を抽出します。デフォルトは off。自動化系セッション（scheduler / system worker）はこの設定に関わらず常に除外されます。",
+      modeLabel: "ジャーナルのモデル",
+      helperText: "Haiku は安価。Sonnet は日次/トピックまとめの質が高くなります。毎時のパスはここが on の時のみ実行されます。",
+      mode: {
+        off: "オフ",
+        haiku: "Haiku",
+        sonnet: "Sonnet",
+      },
+      status: {
+        off: "ジャーナル: オフ",
+        haiku: "Haiku でジャーナル実行中",
+        sonnet: "Sonnet でジャーナル実行中",
+      },
       loadError: "設定の読み込みに失敗しました",
       saveError: "保存に失敗しました",
     },
@@ -366,8 +433,13 @@ const jaMessages = {
     rendered: "レンダリング",
     raw: "ソース",
     closeFile: "ファイルを閉じる",
+    revealInOs: "ファイルの場所を開く",
+    revealInOsFailed: "フォルダを開けませんでした",
   },
   fileContentRenderer: {
+    download: "ZIP",
+    downloadZip: "自己完結zipでダウンロード（アセット同梱）",
+    downloadError: "ダウンロードに失敗しました",
     selectFile: "ファイルを選択してください",
     htmlPreview: "HTML プレビュー",
     pdfPreview: "PDF プレビュー",
@@ -379,6 +451,9 @@ const jaMessages = {
     redo: "やり直し",
     editMarp: "スライドソースを編集",
     marpEditorLabel: "Marp スライドソース",
+    openInOs: "OS で開く",
+    openingInOs: "開いています…",
+    openInOsFailed: "OS で開けませんでした",
   },
   filesView: {
     chatPlaceholder: "このファイルについて質問…",
@@ -900,6 +975,10 @@ const jaMessages = {
     marpSplitExit: "ソースエディタを閉じる",
     marpSplitEditorLabel: "ソース",
   },
+  markdownMermaid: {
+    loadFailed: "⚠ Mermaid の読み込みに失敗しました: {error}",
+    renderFailed: "⚠ Mermaid の描画に失敗しました: {error}",
+  },
   pluginTextResponse: {
     pdf: "PDF",
     pdfFailed: "⚠ PDF 失敗",
@@ -910,6 +989,8 @@ const jaMessages = {
     cancel: "キャンセル",
     seededByPlugin: "{pkg} から",
     seededByPluginTooltip: "このメッセージは {pkg} プラグインによって作成されたもので、あなたが送信したものではありません。",
+    truncatedForRender:
+      "このメッセージは非常に長いため（全 {total} 文字）、描画のフリーズを防ぐため先頭のみ表示しています（{omitted} 文字を省略）。全文はコピーボタンから取得できます。",
   },
   pluginSkill: {
     noDescription: "(説明なし)",

@@ -8,7 +8,7 @@ export {
   type LoadedCollection,
 } from "@mulmoclaude/core/collection/server";
 export { validateCollectionRecords, validateRecordObject, COMPUTED_TYPES, type RecordIssue } from "@mulmoclaude/core/collection/server";
-export { enrichItems } from "@mulmoclaude/core/collection/server";
+export { enrichItems, computeCollectionIcon } from "@mulmoclaude/core/collection/server";
 export { deleteCollection, deleteCollectionRefusalMessage, type DeleteCollectionResult } from "@mulmoclaude/core/collection/server";
 export { deleteCustomView, type DeleteViewResult } from "@mulmoclaude/core/collection/server";
 export {
@@ -16,6 +16,7 @@ export {
   readItem,
   writeItem,
   deleteItem,
+  safeRecordId,
   generateItemId,
   resolveCreateItemId,
   readSkillTemplate,
@@ -23,6 +24,7 @@ export {
   readCustomViewI18n,
   buildActionSeedPrompt,
   buildCollectionActionSeedPrompt,
+  promptPathsFor,
   type WriteItemResult,
   type DeleteItemResult,
 } from "@mulmoclaude/core/collection/server";

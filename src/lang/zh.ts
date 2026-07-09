@@ -7,6 +7,8 @@
 
 const zhMessages = {
   common: {
+    downloadZip: "ZIP",
+    downloadFailed: "下载失败",
     save: "保存",
     cancel: "取消",
     loading: "加载中...",
@@ -52,11 +54,16 @@ const zhMessages = {
       stop: "停止语音输入",
     },
   },
+  cspViolation: {
+    notice: "⚠ 某视图尝试加载 {host}，但内容安全策略已将其拦截（{directive}）。如需允许，请将该主机添加到 config/csp.json（仅在你信任它时）。",
+    dismiss: "关闭",
+  },
   sessionHistoryPanel: {
     filters: {
       all: "全部",
       unread: "未读",
       bookmarked: "已收藏",
+      longRunning: "长期 (24h+)",
       human: "人工",
       scheduler: "调度器",
       skill: "技能",
@@ -119,6 +126,24 @@ const zhMessages = {
     hideDetails: "隐藏详情",
     retry: "重试",
   },
+  remoteHost: {
+    title: "远程主机",
+    online: "远程主机在线",
+    offline: "远程主机离线",
+    uid: "uid {uid}",
+    signIn: "使用 Google 登录",
+    connecting: "连接中…",
+    disconnect: "断开连接",
+    disconnecting: "断开中…",
+    noToken: "Google 登录未返回 idToken",
+    connectFailed: "连接失败",
+    disconnectFailed: "断开连接失败",
+    signInFailed: "Google 登录失败",
+    statusFailed: "加载状态失败",
+    description: "远程访问允许移动设备连接到此 MulmoClaude 的收藏与消息流。",
+    howTo: "在手机上打开 {url}，用同一个 Google 账号登录。",
+    customViewHint: "如需移动端优化的视图，请让 Claude 创建 {keyword}（而不是普通的 custom view）。",
+  },
   sidebarHeader: {
     home: "前往最新对话",
     toolCallHistory: "工具调用历史",
@@ -161,6 +186,8 @@ const zhMessages = {
     reference: "引用",
     // "RO" = Read-Only. 保留英文缩写作为紧凑徽章。
     readOnlyBadge: "RO",
+    showSystemFiles: "显示系统文件",
+    showSystemFilesTitle: "在用户内容(data/、artifacts/、config/)之外同时显示代理内部的顶层目录(conversations/、feeds/ 等)。",
   },
   fileTree: {
     workspace: "(工作区)",
@@ -212,6 +239,8 @@ const zhMessages = {
       photos: "照片",
       model: "模型",
       voice: "语音",
+      chatIndex: "聊天索引",
+      journal: "日志",
       skills: "技能",
       roles: "角色",
     },
@@ -265,6 +294,42 @@ const zhMessages = {
       ready: "模型已就绪",
       downloadError: "模型下载失败。",
       retry: "重试",
+      loadError: "加载设置失败",
+      saveError: "保存失败",
+    },
+    chatIndexTab: {
+      description:
+        "为聊天历史自动生成 AI 标题/摘要。默认关闭。开启后自动化会话（scheduler / 系统 worker）仍会始终跳过；只有人类会话在每次轮次结束时才会调用一次摘要。",
+      modeLabel: "聊天索引模型",
+      helperText: "Haiku 更便宜；Sonnet 在长且话题多变的会话中标题更精准。",
+      mode: {
+        off: "关闭",
+        haiku: "Haiku",
+        sonnet: "Sonnet",
+      },
+      status: {
+        off: "索引已关闭",
+        haiku: "使用 Haiku 建立索引中",
+        sonnet: "使用 Sonnet 建立索引中",
+      },
+      loadError: "加载设置失败",
+      saveError: "保存失败",
+    },
+    journalTab: {
+      description:
+        "自动化每日日志 — 将近期聊天会话摘要为 journal/*.md，并抽取持久化记忆笔记。默认关闭。自动化会话（scheduler / 系统 worker）无论此设置如何都会始终排除。",
+      modeLabel: "日志模型",
+      helperText: "Haiku 更便宜；Sonnet 生成的每日/主题摘要更丰富。仅在此设置开启时每小时的轮次才会运行。",
+      mode: {
+        off: "关闭",
+        haiku: "Haiku",
+        sonnet: "Sonnet",
+      },
+      status: {
+        off: "日志已关闭",
+        haiku: "使用 Haiku 运行日志中",
+        sonnet: "使用 Sonnet 运行日志中",
+      },
       loadError: "加载设置失败",
       saveError: "保存失败",
     },
@@ -358,8 +423,13 @@ const zhMessages = {
     rendered: "已渲染",
     raw: "原始",
     closeFile: "关闭文件",
+    revealInOs: "在文件夹中显示",
+    revealInOsFailed: "无法在文件夹中显示",
   },
   fileContentRenderer: {
+    download: "ZIP",
+    downloadZip: "下载为自包含 zip(含资源)",
+    downloadError: "下载失败",
     selectFile: "请选择一个文件",
     htmlPreview: "HTML 预览",
     pdfPreview: "PDF 预览",
@@ -371,6 +441,9 @@ const zhMessages = {
     redo: "重做",
     editMarp: "编辑幻灯片源代码",
     marpEditorLabel: "Marp 幻灯片源代码",
+    openInOs: "在系统中打开",
+    openingInOs: "正在打开…",
+    openInOsFailed: "无法在系统中打开",
   },
   filesView: {
     chatPlaceholder: "询问关于此文件的问题…",
@@ -890,6 +963,10 @@ const zhMessages = {
     marpSplitExit: "关闭源代码编辑器",
     marpSplitEditorLabel: "源代码",
   },
+  markdownMermaid: {
+    loadFailed: "⚠ Mermaid 加载失败: {error}",
+    renderFailed: "⚠ Mermaid 渲染失败: {error}",
+  },
   pluginTextResponse: {
     pdf: "PDF",
     pdfFailed: "⚠ PDF 失败",
@@ -900,6 +977,7 @@ const zhMessages = {
     cancel: "取消",
     seededByPlugin: "来自 {pkg}",
     seededByPluginTooltip: "此消息由 {pkg} 插件生成，并非您发送。",
+    truncatedForRender: "该消息异常长（共 {total} 个字符）。为保持标签页响应，仅渲染开头部分 — 隐藏了 {omitted} 个字符。使用复制按钮获取完整原文。",
   },
   pluginSkill: {
     noDescription: "(无描述)",

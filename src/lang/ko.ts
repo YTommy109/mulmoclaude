@@ -8,6 +8,8 @@
 
 const koMessages = {
   common: {
+    downloadZip: "ZIP",
+    downloadFailed: "다운로드 실패",
     save: "저장",
     cancel: "취소",
     loading: "불러오는 중...",
@@ -54,11 +56,16 @@ const koMessages = {
       stop: "음성 입력 중지",
     },
   },
+  cspViolation: {
+    notice: "⚠ 뷰가 {host}를 불러오려 했지만 콘텐츠 보안 정책({directive})이 차단했습니다. 허용하려면 신뢰하는 경우에만 config/csp.json에 호스트를 추가하세요.",
+    dismiss: "닫기",
+  },
   sessionHistoryPanel: {
     filters: {
       all: "전체",
       unread: "읽지 않음",
       bookmarked: "북마크",
+      longRunning: "장기 (24h+)",
       human: "사람",
       scheduler: "스케줄러",
       skill: "스킬",
@@ -124,6 +131,24 @@ const koMessages = {
     hideDetails: "세부 정보 숨기기",
     retry: "다시 시도",
   },
+  remoteHost: {
+    title: "원격 호스트",
+    online: "원격 호스트 온라인",
+    offline: "원격 호스트 오프라인",
+    uid: "uid {uid}",
+    signIn: "Google로 로그인",
+    connecting: "연결 중…",
+    disconnect: "연결 해제",
+    disconnecting: "연결 해제 중…",
+    noToken: "Google 로그인에서 idToken을 반환하지 않았습니다",
+    connectFailed: "연결 실패",
+    disconnectFailed: "연결 해제 실패",
+    signInFailed: "Google 로그인 실패",
+    statusFailed: "상태를 불러오지 못했습니다",
+    description: "원격 액세스를 사용하면 모바일 기기에서 이 MulmoClaude의 컬렉션과 피드에 연결할 수 있습니다.",
+    howTo: "휴대폰에서 {url} 을(를) 열고 같은 Google 계정으로 로그인하세요.",
+    customViewHint: "모바일에 최적화된 뷰가 필요하다면, 일반 custom view가 아닌 {keyword} 를(을) 만들어 달라고 Claude에게 요청하세요.",
+  },
   sidebarHeader: {
     home: "최신 채팅으로 이동",
     toolCallHistory: "도구 호출 기록",
@@ -166,6 +191,8 @@ const koMessages = {
     reference: "참조",
     // "RO" = Read-Only. 간결한 배지로 표시하기 위해 영문 약어 유지.
     readOnlyBadge: "RO",
+    showSystemFiles: "시스템 파일 표시",
+    showSystemFilesTitle: "사용자 콘텐츠(data/, artifacts/, config/)에 더해 에이전트 내부 최상위 디렉터리(conversations/, feeds/ 등)까지 표시합니다.",
   },
   fileTree: {
     workspace: "(워크스페이스)",
@@ -217,6 +244,8 @@ const koMessages = {
       photos: "사진",
       model: "모델",
       voice: "음성",
+      chatIndex: "채팅 인덱스",
+      journal: "저널",
       skills: "스킬",
       roles: "역할",
     },
@@ -271,6 +300,42 @@ const koMessages = {
       ready: "모델 준비 완료",
       downloadError: "모델 다운로드에 실패했습니다.",
       retry: "다시 시도",
+      loadError: "설정을 불러오지 못했습니다",
+      saveError: "저장에 실패했습니다",
+    },
+    chatIndexTab: {
+      description:
+        "채팅 기록의 AI 제목/요약 자동 생성을 설정합니다. 기본값은 off 이며, 자동화 계열 세션(scheduler / 시스템 워커)은 on 상태여도 항상 제외됩니다. 사람 세션만 턴 종료 시 요약이 한 번 실행됩니다.",
+      modeLabel: "채팅 인덱스 모델",
+      helperText: "Haiku 가 더 저렴하고, Sonnet 은 길고 주제가 바뀌는 세션에서 더 정확한 제목을 만듭니다.",
+      mode: {
+        off: "꺼짐",
+        haiku: "Haiku",
+        sonnet: "Sonnet",
+      },
+      status: {
+        off: "인덱싱: 꺼짐",
+        haiku: "Haiku 로 인덱싱 중",
+        sonnet: "Sonnet 으로 인덱싱 중",
+      },
+      loadError: "설정을 불러오지 못했습니다",
+      saveError: "저장에 실패했습니다",
+    },
+    journalTab: {
+      description:
+        "일일 저널 자동 생성 설정입니다. 최근 채팅 세션을 journal/*.md 로 요약하고 지속 메모(memory.md)를 추출합니다. 기본값은 off. 자동화 세션(scheduler / 시스템 워커)은 이 설정과 무관하게 항상 제외됩니다.",
+      modeLabel: "저널 모델",
+      helperText: "Haiku 가 더 저렴하고, Sonnet 은 일일/주제 요약 품질이 더 좋습니다. 매시 실행은 이 설정이 켜져 있을 때만 동작합니다.",
+      mode: {
+        off: "꺼짐",
+        haiku: "Haiku",
+        sonnet: "Sonnet",
+      },
+      status: {
+        off: "저널: 꺼짐",
+        haiku: "Haiku 로 저널 실행 중",
+        sonnet: "Sonnet 으로 저널 실행 중",
+      },
       loadError: "설정을 불러오지 못했습니다",
       saveError: "저장에 실패했습니다",
     },
@@ -366,8 +431,13 @@ const koMessages = {
     rendered: "렌더링",
     raw: "원본",
     closeFile: "파일 닫기",
+    revealInOs: "폴더에서 보기",
+    revealInOsFailed: "폴더를 열 수 없습니다",
   },
   fileContentRenderer: {
+    download: "ZIP",
+    downloadZip: "자체 포함 zip으로 다운로드(에셋 포함)",
+    downloadError: "다운로드 실패",
     selectFile: "파일을 선택하세요",
     htmlPreview: "HTML 미리보기",
     pdfPreview: "PDF 미리보기",
@@ -379,6 +449,9 @@ const koMessages = {
     redo: "다시 실행",
     editMarp: "슬라이드 소스 편집",
     marpEditorLabel: "Marp 슬라이드 소스",
+    openInOs: "OS에서 열기",
+    openingInOs: "여는 중…",
+    openInOsFailed: "OS에서 열 수 없습니다",
   },
   filesView: {
     chatPlaceholder: "이 파일에 대해 질문하세요…",
@@ -900,6 +973,10 @@ const koMessages = {
     marpSplitExit: "소스 편집기 닫기",
     marpSplitEditorLabel: "소스",
   },
+  markdownMermaid: {
+    loadFailed: "⚠ Mermaid 로드 실패: {error}",
+    renderFailed: "⚠ Mermaid 렌더링 실패: {error}",
+  },
   pluginTextResponse: {
     pdf: "PDF",
     pdfFailed: "⚠ PDF 실패",
@@ -910,6 +987,8 @@ const koMessages = {
     cancel: "취소",
     seededByPlugin: "{pkg}에서",
     seededByPluginTooltip: "이 메시지는 사용자가 보낸 것이 아니라 {pkg} 플러그인에서 작성한 것입니다.",
+    truncatedForRender:
+      "이 메시지는 매우 깁니다(총 {total}자). 탭이 멈추지 않도록 앞부분만 표시됩니다 — {omitted}자 숨김. 전체 원문은 복사 버튼으로 가져올 수 있습니다.",
   },
   pluginSkill: {
     noDescription: "(설명 없음)",

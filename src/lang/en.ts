@@ -23,6 +23,8 @@
 
 const enMessages = {
   common: {
+    downloadZip: "ZIP",
+    downloadFailed: "Download failed",
     save: "Save",
     cancel: "Cancel",
     loading: "Loading...",
@@ -69,11 +71,17 @@ const enMessages = {
       stop: "Stop voice input",
     },
   },
+  cspViolation: {
+    notice:
+      "⚠ A view tried to load {host}, but the content security policy blocked it ({directive}). To allow it, add the host to config/csp.json — only if you trust it.",
+    dismiss: "Dismiss",
+  },
   sessionHistoryPanel: {
     filters: {
       all: "All",
       unread: "Unread",
       bookmarked: "Bookmarked",
+      longRunning: "Long-running (24h+)",
       human: "Human",
       scheduler: "Scheduler",
       skill: "Skill",
@@ -137,6 +145,24 @@ const enMessages = {
     hideDetails: "Hide details",
     retry: "Retry",
   },
+  remoteHost: {
+    title: "Remote host",
+    online: "Remote host online",
+    offline: "Remote host offline",
+    uid: "uid {uid}",
+    signIn: "Sign in with Google",
+    connecting: "Connecting…",
+    disconnect: "Disconnect",
+    disconnecting: "Disconnecting…",
+    noToken: "Google sign-in returned no idToken",
+    connectFailed: "Connect failed",
+    disconnectFailed: "Disconnect failed",
+    signInFailed: "Google sign-in failed",
+    statusFailed: "Failed to load status",
+    description: "Remote access lets a mobile device connect to this MulmoClaude's collections and feeds.",
+    howTo: "On your phone, open {url} and sign in with the same Google account.",
+    customViewHint: "For a mobile-friendly view, ask Claude to build a {keyword} (not a regular custom view).",
+  },
   sidebarHeader: {
     home: "Go to latest chat",
     toolCallHistory: "Tool call history",
@@ -180,6 +206,8 @@ const enMessages = {
     // "RO" = Read-Only. Kept short on purpose — rendered as a compact
     // badge next to the Reference label.
     readOnlyBadge: "RO",
+    showSystemFiles: "Show system files",
+    showSystemFilesTitle: "Show agent-internal top-level dirs (conversations/, feeds/, etc.) in addition to your user content (data/, artifacts/, config/).",
   },
   fileTree: {
     workspace: "(workspace)",
@@ -231,6 +259,8 @@ const enMessages = {
       photos: "Photos",
       model: "Model",
       voice: "Voice",
+      chatIndex: "Chat index",
+      journal: "Journal",
       skills: "Skills",
       roles: "Roles",
     },
@@ -288,6 +318,42 @@ const enMessages = {
       ready: "Model ready",
       downloadError: "Model download failed.",
       retry: "Retry",
+      loadError: "Failed to load settings",
+      saveError: "Failed to save",
+    },
+    chatIndexTab: {
+      description:
+        "Background AI titles + summaries for your chat history. Off by default — automation sessions (scheduler / system workers) are always skipped even when on, and human sessions only pay one summarizer call each when a turn ends.",
+      modeLabel: "Chat index model",
+      helperText: "Haiku is cheaper; Sonnet gives sharper titles for long, topic-shifting sessions.",
+      mode: {
+        off: "Off",
+        haiku: "Haiku",
+        sonnet: "Sonnet",
+      },
+      status: {
+        off: "Indexing is OFF",
+        haiku: "Indexing with Haiku",
+        sonnet: "Indexing with Sonnet",
+      },
+      loadError: "Failed to load settings",
+      saveError: "Failed to save",
+    },
+    journalTab: {
+      description:
+        "Automated daily journal — summarises recent chat sessions into journal/*.md and extracts durable memory notes. Off by default. Automation sessions (scheduler / system workers) are always excluded regardless of this setting.",
+      modeLabel: "Journal model",
+      helperText: "Haiku is cheaper; Sonnet produces richer daily / topic summaries. The hourly pass runs only when this is set.",
+      mode: {
+        off: "Off",
+        haiku: "Haiku",
+        sonnet: "Sonnet",
+      },
+      status: {
+        off: "Journal is OFF",
+        haiku: "Journal running with Haiku",
+        sonnet: "Journal running with Sonnet",
+      },
       loadError: "Failed to load settings",
       saveError: "Failed to save",
     },
@@ -383,8 +449,13 @@ const enMessages = {
     rendered: "Rendered",
     raw: "Raw",
     closeFile: "Close file",
+    revealInOs: "Show in folder",
+    revealInOsFailed: "Failed to show in folder",
   },
   fileContentRenderer: {
+    download: "ZIP",
+    downloadZip: "Download as a self-contained zip (assets bundled)",
+    downloadError: "Download failed",
     selectFile: "Select a file",
     htmlPreview: "HTML preview",
     pdfPreview: "PDF preview",
@@ -396,6 +467,9 @@ const enMessages = {
     redo: "Redo",
     editMarp: "Edit slide source",
     marpEditorLabel: "Marp slide source",
+    openInOs: "Open in OS",
+    openingInOs: "Opening…",
+    openInOsFailed: "Failed to open in OS",
   },
   filesView: {
     chatPlaceholder: "Ask about this file…",
@@ -926,6 +1000,10 @@ const enMessages = {
     marpSplitExit: "Hide source editor",
     marpSplitEditorLabel: "Source",
   },
+  markdownMermaid: {
+    loadFailed: "⚠ Mermaid failed to load: {error}",
+    renderFailed: "⚠ Mermaid render failed: {error}",
+  },
   pluginTextResponse: {
     pdf: "PDF",
     pdfFailed: "⚠ PDF failed",
@@ -936,6 +1014,8 @@ const enMessages = {
     cancel: "Cancel",
     seededByPlugin: "from {pkg}",
     seededByPluginTooltip: "This message was seeded by the {pkg} plugin, not sent by you.",
+    truncatedForRender:
+      "This message is unusually long ({total} chars total). Only the first portion is rendered — {omitted} chars hidden to keep the tab responsive. Use Copy for the full raw text.",
   },
   pluginSkill: {
     noDescription: "(no description)",
