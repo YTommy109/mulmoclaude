@@ -3,6 +3,8 @@
 
 const deMessages = {
   common: {
+    downloadZip: "ZIP",
+    downloadFailed: "Download fehlgeschlagen",
     save: "Speichern",
     cancel: "Abbrechen",
     loading: "Wird geladen...",
@@ -47,11 +49,17 @@ const deMessages = {
       stop: "Spracheingabe stoppen",
     },
   },
+  cspViolation: {
+    notice:
+      "⚠ Eine Ansicht wollte {host} laden, aber die Content Security Policy hat es blockiert ({directive}). Zum Erlauben den Host in config/csp.json eintragen – nur wenn Sie ihm vertrauen.",
+    dismiss: "Schließen",
+  },
   sessionHistoryPanel: {
     filters: {
       all: "Alle",
       unread: "Ungelesen",
       bookmarked: "Gemerkt",
+      longRunning: "Langlaufend (24h+)",
       human: "Mensch",
       scheduler: "Scheduler",
       skill: "Skill",
@@ -119,6 +127,24 @@ const deMessages = {
     hideDetails: "Details ausblenden",
     retry: "Erneut versuchen",
   },
+  remoteHost: {
+    title: "Remote-Host",
+    online: "Remote-Host online",
+    offline: "Remote-Host offline",
+    uid: "uid {uid}",
+    signIn: "Mit Google anmelden",
+    connecting: "Verbinden…",
+    disconnect: "Trennen",
+    disconnecting: "Wird getrennt…",
+    noToken: "Google-Anmeldung hat kein idToken zurückgegeben",
+    connectFailed: "Verbindung fehlgeschlagen",
+    disconnectFailed: "Trennen fehlgeschlagen",
+    signInFailed: "Google-Anmeldung fehlgeschlagen",
+    statusFailed: "Status konnte nicht geladen werden",
+    description: "Mit Remote-Zugriff kann ein Mobilgerät auf die Sammlungen und Feeds dieser MulmoClaude-Instanz zugreifen.",
+    howTo: "Öffne auf deinem Smartphone {url} und melde dich mit demselben Google-Konto an.",
+    customViewHint: "Für eine mobiltaugliche Ansicht bitte Claude, statt einer normalen Custom View eine {keyword} zu bauen.",
+  },
   sidebarHeader: {
     home: "Zum neuesten Chat",
     toolCallHistory: "Tool-Aufrufverlauf",
@@ -162,6 +188,9 @@ const deMessages = {
     // "RO" = Read-Only. Englische Abkürzung bleibt erhalten, um als
     // kompaktes Badge neben dem Label "Referenz" zu passen.
     readOnlyBadge: "RO",
+    showSystemFiles: "Systemdateien anzeigen",
+    showSystemFilesTitle:
+      "Zeigt agent-interne Top-Level-Verzeichnisse (conversations/, feeds/ usw.) zusätzlich zu den Nutzer-Daten (data/, artifacts/, config/) an.",
   },
   fileTree: {
     workspace: "(Arbeitsbereich)",
@@ -213,6 +242,8 @@ const deMessages = {
       photos: "Fotos",
       model: "Modell",
       voice: "Sprache",
+      chatIndex: "Chat-Index",
+      journal: "Journal",
       skills: "Skills",
       roles: "Rollen",
     },
@@ -272,6 +303,43 @@ const deMessages = {
       ready: "Modell bereit",
       downloadError: "Modell-Download fehlgeschlagen.",
       retry: "Erneut versuchen",
+      loadError: "Einstellungen konnten nicht geladen werden",
+      saveError: "Speichern fehlgeschlagen",
+    },
+    chatIndexTab: {
+      description:
+        "Automatische KI-Titel und Zusammenfassungen für den Chat-Verlauf. Standardmäßig aus — Automatisierungs-Sessions (Scheduler / System-Worker) werden auch bei aktivierter Option immer übersprungen; menschliche Sessions kosten pro beendetem Turn genau einen Summarizer-Aufruf.",
+      modeLabel: "Chat-Index-Modell",
+      helperText: "Haiku ist günstiger; Sonnet liefert schärfere Titel bei langen, themenwechselnden Sessions.",
+      mode: {
+        off: "Aus",
+        haiku: "Haiku",
+        sonnet: "Sonnet",
+      },
+      status: {
+        off: "Indizierung ist AUS",
+        haiku: "Indizierung läuft mit Haiku",
+        sonnet: "Indizierung läuft mit Sonnet",
+      },
+      loadError: "Einstellungen konnten nicht geladen werden",
+      saveError: "Speichern fehlgeschlagen",
+    },
+    journalTab: {
+      description:
+        "Automatisiertes Tages-Journal — fasst kürzliche Chat-Sessions in journal/*.md zusammen und extrahiert dauerhafte Memory-Notizen. Standardmäßig aus. Automatisierungs-Sessions (Scheduler / System-Worker) werden unabhängig von dieser Einstellung immer ausgeschlossen.",
+      modeLabel: "Journal-Modell",
+      helperText:
+        "Haiku ist günstiger; Sonnet liefert reichhaltigere Tages- und Themen-Zusammenfassungen. Der stündliche Lauf startet nur, wenn dies gesetzt ist.",
+      mode: {
+        off: "Aus",
+        haiku: "Haiku",
+        sonnet: "Sonnet",
+      },
+      status: {
+        off: "Journal ist AUS",
+        haiku: "Journal läuft mit Haiku",
+        sonnet: "Journal läuft mit Sonnet",
+      },
       loadError: "Einstellungen konnten nicht geladen werden",
       saveError: "Speichern fehlgeschlagen",
     },
@@ -368,8 +436,13 @@ const deMessages = {
     rendered: "Gerendert",
     raw: "Roh",
     closeFile: "Datei schließen",
+    revealInOs: "Im Ordner anzeigen",
+    revealInOsFailed: "Ordner konnte nicht geöffnet werden",
   },
   fileContentRenderer: {
+    download: "ZIP",
+    downloadZip: "Als eigenständiges ZIP herunterladen (Assets gebündelt)",
+    downloadError: "Download fehlgeschlagen",
     selectFile: "Datei auswählen",
     htmlPreview: "HTML-Vorschau",
     pdfPreview: "PDF-Vorschau",
@@ -381,6 +454,9 @@ const deMessages = {
     redo: "Wiederholen",
     editMarp: "Folienquelle bearbeiten",
     marpEditorLabel: "Marp-Folienquelle",
+    openInOs: "Im Betriebssystem oeffnen",
+    openingInOs: "Wird geoeffnet…",
+    openInOsFailed: "Konnte nicht im Betriebssystem geoeffnet werden",
   },
   filesView: {
     chatPlaceholder: "Frage zu dieser Datei stellen…",
@@ -914,6 +990,10 @@ const deMessages = {
     marpSplitExit: "Quelleneditor schließen",
     marpSplitEditorLabel: "Quelle",
   },
+  markdownMermaid: {
+    loadFailed: "⚠ Mermaid konnte nicht geladen werden: {error}",
+    renderFailed: "⚠ Mermaid-Rendering fehlgeschlagen: {error}",
+  },
   pluginTextResponse: {
     pdf: "PDF",
     pdfFailed: "⚠ PDF fehlgeschlagen",
@@ -924,6 +1004,8 @@ const deMessages = {
     cancel: "Abbrechen",
     seededByPlugin: "von {pkg}",
     seededByPluginTooltip: "Diese Nachricht wurde vom Plugin {pkg} erstellt und nicht von Ihnen gesendet.",
+    truncatedForRender:
+      "Diese Nachricht ist ungewöhnlich lang (insgesamt {total} Zeichen). Nur der erste Teil wird angezeigt – {omitted} Zeichen ausgeblendet, damit der Tab reaktionsfähig bleibt. Nutze „Kopieren“ für den vollständigen Text.",
   },
   pluginSkill: {
     noDescription: "(keine Beschreibung)",

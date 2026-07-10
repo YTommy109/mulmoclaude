@@ -2,7 +2,7 @@ import { basename, dirname, join } from "path";
 import { homedir, tmpdir } from "os";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import type { Role } from "../../src/config/roles.js";
 import { mcpTools, isMcpToolEnabled } from "./mcp-tools/index.js";
 import { getActiveToolDescriptors } from "./activeTools.js";
@@ -17,6 +17,25 @@ import { log } from "../system/logger/index.js";
 import { preflightUserServers, logPreflightResult } from "./mcpPreflight.js";
 
 export const CONTAINER_WORKSPACE_PATH = "/home/node/mulmoclaude";
+
+// Junction-free NODE_PATH fallback root for the in-container MCP child.
+// On Windows the yarn-workspace `node_modules/@mulmoclaude/*` links are
+// absolute junctions that dangle inside the Linux container (#1946), so
+// each workspace package is also bind-mounted here as
+// `@mulmoclaude/<name>` and this dir is appended to NODE_PATH — CJS
+// resolution falls through to it when the primary link fails to resolve.
+// Only mounted for win32 source builds; a no-op path elsewhere.
+//
+// NODE_PATH is CJS-only per Node's spec, so the paired
+// `mcp-esm-loader.mjs` (registered via `--import`) covers the ESM side
+// by reading each pkg's package.json under this root and returning the
+// resolved entry URL (#1982).
+const CONTAINER_WORKSPACE_MODULES_PATH = "/app/pkg_modules";
+// `--import` this bootstrap; the bootstrap in turn calls
+// `node:module.register()` on the loader. Pointing `--import`
+// straight at the loader would just evaluate its top level and
+// leave the exported `resolve()` inert.
+const CONTAINER_ESM_BOOTSTRAP_URL = "file:///app/server/agent/mcp-esm-bootstrap.mjs";
 
 // `Skill` is the tool Claude Code uses to execute a discovered
 // `.claude/skills/<name>/SKILL.md`. Because `--allowedTools` is passed
@@ -282,7 +301,7 @@ function buildMulmoclaudeServer(params: { chatSessionId: string; port: number; a
   const dockerEnv = useDocker
     ? {
         MCP_HOST: "host.docker.internal",
-        NODE_PATH: "/app/node_modules",
+        NODE_PATH: `/app/node_modules:${CONTAINER_WORKSPACE_MODULES_PATH}`,
         ...collectMcpToolSentinelEnv(),
       }
     : {};
@@ -303,7 +322,12 @@ function buildMulmoclaudeServer(params: { chatSessionId: string; port: number; a
     // started silently failing some time after the CLI update.
     type: "stdio",
     command,
-    args: [mcpServerPath],
+    // Docker path: register the ESM resolver hook that plugs the
+    // Windows-junction gap in the ESM loader (#1946/#1982). Passed
+    // as a Node CLI flag; tsx forwards `--import` through. No-op on
+    // Linux/macOS Docker (the hook's catch never fires). Native
+    // mode never sees this flag.
+    args: useDocker ? ["--import", CONTAINER_ESM_BOOTSTRAP_URL, mcpServerPath] : [mcpServerPath],
     env: {
       SESSION_ID: chatSessionId,
       PORT: String(port),
@@ -594,9 +618,108 @@ export interface DockerSpawnArgsParams {
   sshAgentForward?: boolean;
 }
 
+// The workspace-package dirs that ship as `@mulmoclaude/*` — `packages/core`
+// plus every `packages/plugins/*`. Source/dev layout only (npx installs have
+// no `packages/`), so an absent dir yields an empty list.
+function workspacePackageDirs(packageRoot: string): string[] {
+  const core = join(packageRoot, "packages", "core");
+  const pluginsDir = join(packageRoot, "packages", "plugins");
+  const plugins = existsSync(pluginsDir)
+    ? readdirSync(pluginsDir, { withFileTypes: true })
+        .filter((entry) => entry.isDirectory())
+        .map((entry) => join(pluginsDir, entry.name))
+    : [];
+  return [core, ...plugins].filter((dir) => existsSync(join(dir, "package.json")));
+}
+
+// The `@mulmoclaude/<name>` a package declares, or null if it isn't one of
+// ours / is unreadable — a malformed package.json never breaks a spawn.
+function scopedPackageName(pkgDir: string): string | null {
+  try {
+    const { name } = JSON.parse(readFileSync(join(pkgDir, "package.json"), "utf-8")) as { name?: unknown };
+    return typeof name === "string" && name.startsWith("@mulmoclaude/") ? name : null;
+  } catch {
+    return null;
+  }
+}
+
+// Windows-only bind mounts giving the in-container MCP child a junction-free
+// copy of each `@mulmoclaude/*` package under CONTAINER_WORKSPACE_MODULES_PATH
+// (#1946 — the yarn-workspace junctions dangle inside the Linux container).
+// Empty on every other platform and on npx installs (no `packages/`).
+function workspaceModuleMounts(packageRoot: string, platform: Platform, toDockerPath: (hostPath: string) => string): string[] {
+  if (platform !== "win32") return [];
+  const mounts: string[] = [];
+  for (const dir of workspacePackageDirs(packageRoot)) {
+    const name = scopedPackageName(dir);
+    if (name) mounts.push("-v", `${toDockerPath(dir)}:${CONTAINER_WORKSPACE_MODULES_PATH}/${name}:ro`);
+  }
+  return mounts;
+}
+
 // Pure helper that returns the full `docker run ... claude <args>`
 // argv array. Extracted from runAgent so the long flag list can be
 // inspected and tested without spawning a real subprocess.
+// Windows host paths use `\`; Docker's `-v` wants `/`. Pure.
+const toDockerPath = (hostPath: string): string => hostPath.replace(/\\/g, "/");
+
+// Cap/user posture. With SSH-agent forwarding the entrypoint needs 5 caps +
+// HOST_UID/GID to fix /etc/passwd + chown/chmod the socket, then drops them on
+// exec (`setpriv --inh-caps=-all`). Without SSH, run the whole container as the
+// host user — zero caps from the start (pre-#259 posture). Pure.
+export function dockerUserCapArgs(sshAgentForward: boolean, uid: number, gid: number): string[] {
+  if (!sshAgentForward) return ["--user", `${uid}:${gid}`];
+  return [
+    "--cap-add",
+    "CHOWN",
+    "--cap-add",
+    "FOWNER",
+    "--cap-add",
+    "DAC_OVERRIDE",
+    "--cap-add",
+    "SETUID",
+    "--cap-add",
+    "SETGID",
+    "-e",
+    `HOST_UID=${uid}`,
+    "-e",
+    `HOST_GID=${gid}`,
+  ];
+}
+
+interface DockerBindMountOpts {
+  projectRoot: string;
+  packageRoot: string;
+  workspacePath: string;
+  homeDir: string;
+  packagesMount: string[];
+  platform: Platform;
+}
+
+// The `-v` bind mounts, in order. node_modules stays on projectRoot (hoisted
+// deps live next to the consumer's package.json, not mulmoclaude's package dir,
+// #1770); server/src come from packageRoot (repo root in dev, the installed
+// package in npx). Pure given its inputs. Extracted to keep buildDockerSpawnArgs
+// under the max-lines threshold.
+export function dockerBindMountArgs(opts: DockerBindMountOpts): string[] {
+  return [
+    "-v",
+    `${toDockerPath(opts.projectRoot)}/node_modules:/app/node_modules:ro`,
+    "-v",
+    `${toDockerPath(opts.packageRoot)}/server:/app/server:ro`,
+    "-v",
+    `${toDockerPath(opts.packageRoot)}/src:/app/src:ro`,
+    ...opts.packagesMount,
+    ...workspaceModuleMounts(opts.packageRoot, opts.platform, toDockerPath),
+    "-v",
+    `${toDockerPath(opts.workspacePath)}:${CONTAINER_WORKSPACE_PATH}`,
+    "-v",
+    `${toDockerPath(claudeConfigDir(opts.homeDir))}:/home/node/.claude`,
+    "-v",
+    `${toDockerPath(claudeConfigJson(opts.homeDir))}:/home/node/.claude.json`,
+  ];
+}
+
 export function buildDockerSpawnArgs(params: DockerSpawnArgsParams): string[] {
   const {
     workspacePath,
@@ -610,7 +733,6 @@ export function buildDockerSpawnArgs(params: DockerSpawnArgsParams): string[] {
     sandboxAuthArgs = [],
     sshAgentForward = false,
   } = params;
-  const toDockerPath = (hostPath: string): string => hostPath.replace(/\\/g, "/");
   const extraHosts: string[] = platform === "linux" ? ["--add-host", "host.docker.internal:host-gateway"] : [];
   // `packages/` ships in the dev monorepo but NOT in the published
   // mulmoclaude package (the `files` whitelist in
@@ -631,32 +753,7 @@ export function buildDockerSpawnArgs(params: DockerSpawnArgsParams): string[] {
     "-i",
     "--cap-drop",
     "ALL",
-    // When SSH agent forwarding is active, the entrypoint needs root
-    // to fix /etc/passwd, chown /home/node, and chmod the socket.
-    // These 5 caps are the minimum set; setpriv --inh-caps=-all
-    // drops them on exec so Claude runs with zero capabilities.
-    //
-    // When SSH is OFF, use the simpler `--user uid:gid` which runs
-    // the entire container as the host user — zero caps from the
-    // start, identical to the pre-#259 security posture.
-    ...(sshAgentForward
-      ? [
-          "--cap-add",
-          "CHOWN",
-          "--cap-add",
-          "FOWNER",
-          "--cap-add",
-          "DAC_OVERRIDE",
-          "--cap-add",
-          "SETUID",
-          "--cap-add",
-          "SETGID",
-          "-e",
-          `HOST_UID=${uid}`,
-          "-e",
-          `HOST_GID=${gid}`,
-        ]
-      : ["--user", `${uid}:${gid}`]),
+    ...dockerUserCapArgs(sshAgentForward, uid, gid),
     "-e",
     "HOME=/home/node",
     // Wiki-history hook (#763 PR 2) runs inside this container after
@@ -673,24 +770,7 @@ export function buildDockerSpawnArgs(params: DockerSpawnArgsParams): string[] {
     // toolResult into its timeline.
     "-e",
     `MULMOCLAUDE_CHAT_SESSION_ID=${params.chatSessionId}`,
-    "-v",
-    // node_modules stays on projectRoot because hoisted deps live next
-    // to the consumer's package.json, not inside mulmoclaude's package
-    // dir (#1770).
-    `${toDockerPath(projectRoot)}/node_modules:/app/node_modules:ro`,
-    "-v",
-    // server/src come from packageRoot — in dev that's the repo root,
-    // in npx it's `<consumer>/node_modules/mulmoclaude/`.
-    `${toDockerPath(packageRoot)}/server:/app/server:ro`,
-    "-v",
-    `${toDockerPath(packageRoot)}/src:/app/src:ro`,
-    ...packagesMount,
-    "-v",
-    `${toDockerPath(workspacePath)}:${CONTAINER_WORKSPACE_PATH}`,
-    "-v",
-    `${toDockerPath(claudeConfigDir(homeDir))}:/home/node/.claude`,
-    "-v",
-    `${toDockerPath(claudeConfigJson(homeDir))}:/home/node/.claude.json`,
+    ...dockerBindMountArgs({ projectRoot, packageRoot, workspacePath, homeDir, packagesMount, platform }),
     ...sandboxAuthArgs,
     ...extraHosts,
     "mulmoclaude-sandbox",
