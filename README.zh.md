@@ -8,11 +8,17 @@
 
 [English](README.md) · [日本語](README.ja.md) · **简体中文** · [한국어](README.ko.md) · [Español](README.es.md) · [Português (BR)](README.pt-BR.md) · [Français](README.fr.md) · [Deutsch](README.de.md)
 
+**一个了解你的一切、全天候陪伴在你身边的 AI 助手，在任何地方都买不到。你无法购买 —— 只能亲手培育。MulmoClaude 就是在你自己的电脑上培育专属 AI 助手的工具。**
+
+助手的实体并不是 AI 模型 —— 模型只是引擎。决定助手价值的，是它对你了解多少：你的对话、日程、笔记、数据，以及你使用的应用。如此重要的东西，不应托付给任何单一的服务提供商 —— 用得越久，就越难离开。MulmoClaude 是开源的，并在本地运行，因此助手积累的一切 —— 记忆、数据、应用 —— 都以普通文件的形式留在你自己的工作区中，掌握在你自己手里。
+
+培育需要环境，而 MulmoClaude 提供了这样一个环境：一个积累记忆的地方（由 Claude 自己构建和维护的个人 wiki）、一个存放数据的地方（模式驱动的集合、订阅源、普通文件），以及一个为你打造专属应用的地方 —— 无需任何编程知识。你只要用日常语言说"我想要这样的东西"，Claude 就会构建你需要的小应用：餐厅清单、发票跟踪器、单词练习 —— 都是只为一个人而写的软件。刚安装完时，这片园地还是空的；你播下种子、耕耘土壤，培育出只属于你的助手。
+
+而且，助手并不被绑在书桌前。从手机 —— 或你已经在用的消息应用 —— 登录，就能连上住在你电脑里的同一个助手。中继服务器只承载传输中的消息 —— 你的记忆、数据和应用永远不会离开你的电脑。
+
+在底层，MulmoClaude 是一个 AI 原生应用平台：各项能力是单一注册表中的插件（目前包括：带真正服务端记账逻辑的完整会计系统、个人 wiki、SEC 文件阅读器等），Claude 作为通用控制器在这些插件之间进行组合编排，聊天会为每个任务召唤合适的 GUI —— markdown、图表、表单、wiki、电子表格或 3D 场景。
+
 > **[How AI-Native Applications Should Be Built](MANIFEST.md)** —— MulmoClaude 背后的架构、UX 与协议论述。
-
-MulmoClaude 是一个在本机上运行的开源 AI 原生应用平台。它不再以孤立的应用为单位，而是将各项能力构建为单一注册表中的插件。如今在其上运行的应用包括：完整的会计系统（带真正的服务端记账逻辑）、个人 wiki，以及 SEC 文件阅读器（Edgar）。Claude 作为通用控制器，在这些插件之间进行组合编排。
-
-你用自然语言进行交互，Claude 会为任务召唤合适的 GUI —— 以 markdown、图表、表单、wiki、电子表格或 3D 场景作出回复。所有数据都以普通文件的形式存放在你的工作区中。
 
 ## 快速开始
 
@@ -421,7 +427,9 @@ mcp__claude_ai_Google_Calendar
 无需手动编辑 JSON 即可添加外部 MCP 服务器。支持两种类型：
 
 - **HTTP** —— 远程服务器（例如 `https://example.com/mcp`）。在所有模式下都可用；在 Docker 中，`localhost` / `127.0.0.1` URL 会自动被改写为 `host.docker.internal`。
-- **Stdio** —— 本地子进程，出于安全考虑限制为 `npx` / `node` / `tsx`。启用 Docker 沙盒时，脚本路径必须位于工作区下，才能在容器内解析。
+- **Stdio** —— 本地子进程（例如一个 `npx` MCP），出于安全考虑限制为 `npx` / `node` / `tsx`。Docker 沙盒**关闭**时在主机上运行。沙盒**开启**时，stdio 条目**默认被丢弃**（最小化的沙盒镜像无法承载任意运行时）—— 改为设置 `"hostExecInDocker": true`，即可让其在主机上通过 `stdio ↔ HTTP` 网关运行。参见 [docs/mcp-sandbox.md](docs/mcp-sandbox.md)。
+
+用 **`env`** 映射向 stdio 服务器传递凭据（`"env": { "IMAP_PASS": "…" }`）。取值为字面量并保存在 `mcp.json` 中（模式 `0600`，但为**明文**—— 是文件权限保护，而非保险库）。完整细节，包括 `hostExecInDocker` 选项以及 `env` 如何到达进程，见 [docs/mcp-sandbox.md](docs/mcp-sandbox.md)。
 
 配置位于 `<workspace>/config/`：
 
@@ -473,6 +481,25 @@ MCP 文件使用 Claude CLI 的标准格式，因此你可以在机器之间复�
 - HTTP 的 `url` 必须解析为 `http:` 或 `https:`。
 - Stdio 的 `command` 被限制为 `npx`、`node` 或 `tsx`。
 - 未通过验证的条目会在加载时被静默丢弃（会记录一条警告）；文件的其余部分仍然生效。
+
+**示例** —— 一个带凭据、且在 Docker 沙盒下也能运行的 stdio 服务器（例如一个 IMAP MCP）：
+
+```json
+{
+  "mcpServers": {
+    "imap": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "some-imap-mcp"],
+      "env": { "IMAP_HOST": "imap.example.com", "IMAP_USER": "me", "IMAP_PASS": "secret" },
+      "hostExecInDocker": true,
+      "enabled": true
+    }
+  }
+}
+```
+
+`hostExecInDocker` 会让该服务器在主机上（沙盒之外）运行。这是一个按服务器的开关 —— 可按需为多个服务器启用，但只对你信任的服务器启用。沙盒关闭时该设置会被忽略（服务器本就在主机上运行）。
 
 **`settings.json` 示例**：
 

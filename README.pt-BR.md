@@ -8,11 +8,17 @@
 
 [English](README.md) · [日本語](README.ja.md) · [简体中文](README.zh.md) · [한국어](README.ko.md) · [Español](README.es.md) · **Português (BR)** · [Français](README.fr.md) · [Deutsch](README.de.md)
 
+**Um assistente de IA que sabe tudo sobre você e o acompanha 24 horas por dia não é vendido em lugar nenhum. Você não pode comprar um — só pode cultivar um. MulmoClaude é uma ferramenta para cultivar o seu próprio assistente de IA, no seu próprio computador.**
+
+A substância de um assistente não é o modelo de IA — o modelo é apenas o motor. O que torna um assistente valioso é o quanto ele sabe sobre você: suas conversas, seu calendário, suas anotações, seus dados e os aplicativos que você usa. Algo tão importante não deveria ser confiado a nenhum provedor de serviços — quanto mais tempo você o usa, mais difícil fica sair. MulmoClaude é de código aberto e roda localmente, então tudo o que o seu assistente acumula — memórias, dados, aplicativos — permanece nas suas próprias mãos, como arquivos comuns no seu workspace.
+
+Cultivar exige um ambiente, e o MulmoClaude oferece um: um lugar para acumular memórias (um wiki pessoal que o Claude constrói e mantém sozinho), um lugar para guardar seus dados (coleções baseadas em esquemas, feeds, arquivos comuns) e um lugar para criar aplicativos só para você — sem nenhum conhecimento de programação. Você diz "quero algo assim" em palavras do dia a dia, e o Claude constrói o pequeno aplicativo de que você precisa: uma lista de restaurantes, um rastreador de faturas, prática de vocabulário — software para uma audiência de uma pessoa só. Logo após a instalação, o jardim está vazio; você planta sementes, cuida do solo e cultiva um assistente que é só seu.
+
+E o assistente não fica preso à sua mesa. Faça login pelo celular — ou por um aplicativo de mensagens que você já usa — e você alcança o mesmo assistente que vive no seu computador. O servidor de retransmissão apenas transporta mensagens em trânsito — suas memórias, dados e aplicativos nunca saem do seu computador.
+
+Por baixo dos panos, o MulmoClaude é uma plataforma de aplicações AI-nativa: as capacidades são plugins em um único registro (hoje: um sistema contábil completo com lógica real de escrituração no lado do servidor, um wiki pessoal, um leitor de documentos da SEC e mais), o Claude atua como um controlador universal que compõe através deles, e o chat invoca a GUI certa para cada tarefa — markdown, gráficos, formulários, wikis, planilhas ou cenas 3D.
+
 > **[How AI-Native Applications Should Be Built](MANIFEST.md)** — a tese de arquitetura, UX e protocolo por trás do MulmoClaude.
-
-MulmoClaude é uma plataforma de aplicações AI-nativa, de código aberto, que roda localmente na sua máquina. Em vez de aplicativos isolados, as capacidades são construídas como plugins dentro de um único registro. As aplicações que rodam nela hoje incluem um sistema contábil completo (com lógica real de escrituração no lado do servidor), um wiki pessoal e um leitor de documentos da SEC (Edgar). O Claude atua como um controlador universal que compõe através desses plugins.
-
-Você interage em linguagem natural, e o Claude invoca a GUI certa para a tarefa — respondendo em markdown, gráficos, formulários, wikis, planilhas ou cenas 3D. Todos os dados vivem como arquivos comuns no seu workspace.
 
 ## Início Rápido
 
@@ -424,7 +430,9 @@ Primeiro, execute `claude mcp` uma vez em um terminal e complete o fluxo OAuth p
 Adicione servidores MCP externos sem editar JSON manualmente. Dois tipos são suportados:
 
 - **HTTP** — servidores remotos (ex.: `https://example.com/mcp`). Funciona em todos os modos; no Docker, URLs `localhost` / `127.0.0.1` são reescritas automaticamente para `host.docker.internal`.
-- **Stdio** — subprocesso local, restrito a `npx` / `node` / `tsx` por segurança. Quando o sandbox Docker está habilitado, os caminhos de script devem ficar dentro do workspace para que sejam resolvidos dentro do contêiner.
+- **Stdio** — subprocesso local (por exemplo, um MCP `npx`), restrito a `npx` / `node` / `tsx` por segurança. Roda no host quando o sandbox Docker está **desligado**. Quando o sandbox está **ligado**, entradas stdio são **descartadas por padrão** (a imagem mínima do sandbox não consegue hospedar runtimes arbitrários) — use `"hostExecInDocker": true` para rodar uma no host atrás de um gateway `stdio ↔ HTTP`. Veja [docs/mcp-sandbox.md](docs/mcp-sandbox.md).
+
+Passe credenciais para um servidor stdio com um mapa **`env`** (`"env": { "IMAP_PASS": "…" }`). Os valores são literais e ficam armazenados em `mcp.json` (modo `0600`, mas em **texto simples** — proteção por permissão de arquivo, não um cofre). Todos os detalhes, incluindo o opt-in `hostExecInDocker` e como `env` chega ao processo, estão em [docs/mcp-sandbox.md](docs/mcp-sandbox.md).
 
 A configuração fica em `<workspace>/config/`:
 
@@ -476,6 +484,25 @@ Restrições que o servidor aplica ao carregar o arquivo:
 - A `url` HTTP deve ser analisável como `http:` ou `https:`.
 - O `command` stdio é restrito a `npx`, `node` ou `tsx`.
 - Entradas que falham na validação são silenciosamente descartadas no carregamento (um aviso é registrado); o restante do arquivo ainda se aplica.
+
+**Exemplo** — um servidor stdio com credenciais que também roda sob o sandbox Docker (por exemplo, um MCP de IMAP):
+
+```json
+{
+  "mcpServers": {
+    "imap": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "some-imap-mcp"],
+      "env": { "IMAP_HOST": "imap.example.com", "IMAP_USER": "me", "IMAP_PASS": "secret" },
+      "hostExecInDocker": true,
+      "enabled": true
+    }
+  }
+}
+```
+
+`hostExecInDocker` roda esse servidor no host, fora do sandbox. É uma opção por servidor — habilite-a para quantos servidores precisar, mas apenas nos que você confia. Com o sandbox desligado, ela é ignorada (o servidor já roda no host).
 
 **Exemplo de `settings.json`**:
 

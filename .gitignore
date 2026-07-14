@@ -41,3 +41,6 @@ github/
 
 # launcher-managed preset skills (mc- prefix; auto-installed on server boot)
 .claude/skills/mc-*/
+
+# Local, machine-only secrets files — never commit
+.twitter_memo
