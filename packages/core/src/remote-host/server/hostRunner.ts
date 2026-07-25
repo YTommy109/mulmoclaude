@@ -71,6 +71,12 @@ const claimCommand = (firestore: Firestore, ref: DocumentReference): Promise<Cla
     return { method: data.method, params: data.params ?? {} };
   });
 
+// Own-property lookup: a bare `handlers[method]` with a method name written by a
+// remote terminal resolves `constructor` / `toString` to an Object.prototype
+// function, which is truthy and slips past the unknown-method check (#2319).
+export const resolveCommandHandler = (handlers: CommandHandlers, method: string): CommandHandler | undefined =>
+  Object.hasOwn(handlers, method) ? handlers[method] : undefined;
+
 const runHandler = async (ref: DocumentReference, claim: Claim, handler: CommandHandler): Promise<HostEvent> => {
   try {
     const result = await handler(claim.params);
@@ -125,7 +131,7 @@ const processCommand = async (ctx: RunnerContext, ref: DocumentReference, comman
     return;
   }
   options.onEvent?.({ phase: "received", method: claim.method });
-  const handler: CommandHandler | undefined = handlers[claim.method];
+  const handler = resolveCommandHandler(handlers, claim.method);
   if (!handler) {
     await writeError(ref, "unknown_method", `No handler for method: ${claim.method}`);
     options.onEvent?.({ phase: "error", method: claim.method, message: "unknown method" });
@@ -142,7 +148,13 @@ export const startHostRunner = (firestore: Firestore, channel: Channel, handlers
   const presence = hostDoc(firestore, channel);
   // Advertise online/offline + the capability set (method names + protocol
   // version) on the same doc the remote already listens to for presence.
-  const writePresence = (online: boolean) => setDoc(presence, { ...buildHostPresence(channel, handlers, online), updatedAt: serverTimestamp() }).catch(noop);
+  // Returns void, not the promise: presence is advertised best-effort from
+  // three call sites (announce, the snapshot-error path, the teardown), none of
+  // which can await. Terminating the chain here with `.catch(noop)` keeps every
+  // caller from floating a promise it has no way to handle.
+  const writePresence = (online: boolean): void => {
+    setDoc(presence, { ...buildHostPresence(channel, handlers, online), updatedAt: serverTimestamp() }).catch(noop);
+  };
   const announce = () => {
     writePresence(true);
   };

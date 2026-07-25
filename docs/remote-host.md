@@ -173,6 +173,38 @@ calling the collection engine directly. Added incrementally across phases:
 | `mutateRemoteViewItem` | Applies an update/delete from a mobile view; policy enforced **host-side** | 4 |
 | `startChat` | Starts a visible chat from the phone (message + optional role + attachments) | — |
 | `ingestAttachments` | Pulls staged files from Firebase Storage into the workspace | — |
+| `google.calendar.createEvent` | Creates a Google Calendar event (`{ event }`); params `summary`, `start`, `end` (ISO 8601), optional `description`, `calendarId`, `colorId` | — |
+| `google.calendar.listEvents` | Upcoming events (`{ events }`, each with `colorId`); optional `calendarId` (default primary), `timeMin`, `maxResults` (≤ 50) | — |
+| `google.calendar.listCalendars` | Calendars the user has added/subscribed to (`{ calendars }` — id, summary, primary, colours) | — |
+| `google.calendar.colors` | Event/calendar colour palettes mapping `colorId` → hex (`{ colors }`) | — |
+
+The `google.calendar.*` handlers run against the **host's own Google OAuth
+grant** (independent of Firebase Auth): the user links the account once — from
+the settings modal (Plugins → Google) or with `yarn google:auth` (both run the
+same loopback + PKCE consent in the browser; the settings flow requires the
+browser to be on the same machine as the host) — and the refresh token stays
+in `~/.config/mulmo/google-token.json` (mode 600).
+
+Google requires a client secret at its token endpoint even under PKCE, so a
+user with no Cloud project of their own cannot finish a link unaided. Two
+paths, chosen automatically:
+
+- **Default** — the **mulmoserver broker** (`/googleOAuthStart`, `/googleOAuthCallback`,
+  `/googleOAuthExchange`, `/googleOAuthRefresh`; receptron/mulmoserver#54) applies the secret.
+  It is **stateless**: it stores no token and no code, and the callback 302s the *authorization
+  code* — never a token — back to this host's loopback, which then exchanges it itself. The
+  tokens never leave the machine, so there is no central honeypot. The broker is contacted only
+  when linking and when an expired access token needs renewing.
+- **Own client** — if `~/.secrets/client_secret_*.json` is present it wins, and the whole flow
+  (consent, exchange, refresh) stays on this machine. Self-hosters keep full independence.
+
+The stored token records which path minted it (`issuedVia`), so renewals take
+the matching one; tokens written before the broker existed are treated as
+`local`. Until the account is linked, the handlers
+return a `handler_error` telling the remote to run the auth flow on the host.
+The remote can tell whether a host build supports Calendar by looking for the
+`google.calendar.*` method names in the presence `capabilities` (auto-derived,
+like every other method).
 
 ---
 
@@ -232,7 +264,7 @@ full-resolution bytes, images go through **Firebase Storage** as a staging area:
 Storage is staging only. Two orphan safeguards (for uploads whose host never
 ran): **remote-side rollback** — the remote best-effort deletes its own staged
 objects if `startChat` never gets a host ack — and a **Storage lifecycle TTL**
-backstop (follow-up, not v1). See `plans/feat-remote-chat-image-attachments.md`.
+backstop (follow-up, not v1). See `plans/done/feat-remote-chat-image-attachments.md`.
 
 ---
 
@@ -244,7 +276,7 @@ while the host is offline; the host **drains everything on reconnect** because t
 runner's `onSnapshot` reports every pre-existing `queued` doc as an `added` change
 the instant it re-attaches. No flush call, no separate channel — the same
 `commands` subcollection, treated slightly differently on both ends. See
-`plans/feat-remote-offline-queue.md`.
+`plans/done/feat-remote-offline-queue.md`.
 
 Three optional, backward-compatible fields on the command doc drive it (absent ⇒
 today's exact behaviour):
@@ -357,15 +389,15 @@ Design rationale lives in the plan files:
 
 | Plan | Phase / feature |
 |---|---|
-| `plans/feat-remote-host-firestore-list-collections.md` | Phase 1 — channel + auth + hostRunner + `listCollections` |
+| `plans/done/feat-remote-host-firestore-list-collections.md` | Phase 1 — channel + auth + hostRunner + `listCollections` |
 | `plans/feat-remote-collection-view.md` | Phase 2 — `getCollection` / paged records |
-| `plans/feat-remote-custom-view.md` | Phase 3 — `getRemoteView` sandboxed srcdoc + postMessage bridge |
-| `plans/feat-remote-writable-view.md` | Phase 4 — `mutateRemoteViewItem` (host-enforced policy) |
-| `plans/feat-remote-view-images.md` | Phase 5 — `getRemoteViewItems` image thumbnails |
-| `plans/feat-remote-chat-image-attachments.md` | `startChat` attachments + `ingestAttachments` |
-| `plans/feat-1955-remote-host-help.md` | Popover help text + mobile URL link |
-| `plans/feat-remote-host-capabilities.md` | Capability advertisement in the presence doc (`HostPresence`, `protocolVersion`) |
-| `plans/feat-remote-offline-queue.md` | _(planned)_ Queue `startChat` while the host is offline — drain on reconnect, `expiresAt` + host-side expiry delete (doc + attachments), user-managed pending list |
+| `plans/done/feat-remote-custom-view.md` | Phase 3 — `getRemoteView` sandboxed srcdoc + postMessage bridge |
+| `plans/done/feat-remote-writable-view.md` | Phase 4 — `mutateRemoteViewItem` (host-enforced policy) |
+| `plans/done/feat-remote-view-images.md` | Phase 5 — `getRemoteViewItems` image thumbnails |
+| `plans/done/feat-remote-chat-image-attachments.md` | `startChat` attachments + `ingestAttachments` |
+| `plans/done/feat-1955-remote-host-help.md` | Popover help text + mobile URL link |
+| `plans/done/feat-remote-host-capabilities.md` | Capability advertisement in the presence doc (`HostPresence`, `protocolVersion`) |
+| `plans/done/feat-remote-offline-queue.md` | _(planned)_ Queue `startChat` while the host is offline — drain on reconnect, `expiresAt` + host-side expiry delete (doc + attachments), user-managed pending list |
 
 > **Not to be confused with** MulmoBridge's "relay" (a Cloudflare Workers message
 > relay — see `docs/message_apps/relay/`). That is a separate messaging feature;

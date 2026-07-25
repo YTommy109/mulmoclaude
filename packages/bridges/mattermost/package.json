@@ -1,6 +1,6 @@
 {
   "name": "@mulmobridge/mattermost",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "Mattermost bridge for MulmoBridge — connect Mattermost to MulmoClaude",
   "type": "module",
   "main": "./dist/index.js",
@@ -16,15 +16,17 @@
     "build": "tsc",
     "prepack": "yarn build",
     "typecheck": "tsc --noEmit",
-    "test": "echo no tests yet"
+    "test": "echo no tests yet",
+    "lint": "eslint src"
   },
   "license": "MIT",
   "author": "Receptron Team",
   "dependencies": {
-    "@mulmobridge/client": "^0.1.4",
+    "@mulmobridge/client": "^0.2.0",
     "@mulmobridge/protocol": "^0.1.4",
+    "@mulmoclaude/common": "^1.1.0",
     "dotenv": "^17.0.0",
-    "ws": "^8.21.0"
+    "ws": "^8.21.1"
   },
   "devDependencies": {
     "@types/node": "^26.1.1",

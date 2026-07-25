@@ -118,6 +118,35 @@ The filename (sans `.css`) is the theme slug; only `[A-Za-z0-9_-]` is
 allowed. Reload the browser tab after adding a theme — preview caches
 per session.
 
+## MulmoScript render — "generate error" from image / movie / audio generation
+
+### Symptoms
+
+- A beat render, character image, movie, or PDF generation fails with a
+  message like `generateReferenceImage: generate error: key=<name>` or
+  `Image was not generated`.
+- `autoGenerateMovie` leaves a `<script>.json.error.txt` sidecar next to
+  the story file with a similar message.
+
+### Cause
+
+Generation providers are chosen **per script**: `imageParams.provider`,
+`movieParams.provider`, and `speechParams.speakers.<name>.provider`. The
+underlying failure is usually a missing/invalid API key for whichever
+provider the script names (`openai` → `OPENAI_API_KEY`, `google` /
+`gemini` → `GEMINI_API_KEY`, `replicate` → `REPLICATE_API_TOKEN`), or a
+quota / moderation rejection from that provider.
+
+### Fix
+
+The server appends the provider's own error to the message (e.g.
+`… — 401 Incorrect API key provided`) and logs it under the
+`mulmocast` prefix — read that detail first. Then either add the
+missing key to `.env` (restart the server) or rewrite the script's
+`imageParams` / `movieParams` / speaker providers to ones that have
+keys configured. Don't retry the render unchanged — the same provider
+will fail the same way.
+
 ## Build / yarn workspace ordering
 
 ### Symptoms
@@ -154,6 +183,66 @@ plugin via the `/skills` UI to refresh both the tgz and the ledger.
 A version skew on a peer dep means the plugin was built against an
 older host — bump the plugin via the Discover tab's update flow.
 
+## dataSource (CSV) collection reads fail — "DuckDB is unavailable on this host"
+
+A collection whose schema declares `dataSource` (external CSV) reads its rows
+through `@duckdb/node-api`, a NATIVE module with per-platform prebuilt
+bindings. When the binding is missing or fails to load, ONLY dataSource
+collections break (every file-backed collection keeps working) and reads
+fail with `DuckDB is unavailable on this host (@duckdb/node-api failed to
+load: …)`.
+
+Diagnosis + fixes, in order:
+
+1. **Reinstall dependencies** — `yarn install` at the app root. The usual
+   cause is an install that skipped the platform package
+   (`@duckdb/node-bindings-<platform>-<arch>`), e.g. after copying
+   `node_modules` between machines or architectures (an arm64 → x64 Docker
+   volume mount does exactly this).
+2. **Check the platform is supported** — `ls node_modules/@duckdb/ | cat`.
+   You should see a `node-bindings-<your platform>` package. If DuckDB ships
+   no prebuilt binding for the host (rare: musl/alpine, exotic arch), there
+   is no local fix — tell the user dataSource collections need a supported
+   platform (glibc Linux x64/arm64, macOS, Windows) and that their other
+   collections are unaffected.
+3. **Docker**: make sure the image installs dependencies INSIDE the
+   container (matching libc/arch) rather than bind-mounting a host
+   `node_modules`.
+
+Related, not an error: a dataSource CSV in Shift_JIS / UTF-16 is decoded
+automatically to a cache copy under the OS temp dir — never "fix" the
+user's file by re-encoding it.
+
+## storage (sqlite) collection fails — "sqlite storage needs the node:sqlite module"
+
+A collection whose schema declares `storage: { type: "sqlite", path: … }`
+keeps its records in a single SQLite database file, read/written through
+Node's BUILT-IN `node:sqlite` module — no npm dependency. That module
+exists only in **Node.js >= 22.5**, while the app itself runs on >= 20.12,
+so on an older runtime ONLY sqlite-backed collections break (file and
+dataSource collections keep working) and every operation fails with
+`sqlite storage needs the node:sqlite module (Node.js >= 22.5) — this
+runtime cannot load it`.
+
+Diagnosis + fixes, in order:
+
+1. **Check the Node version** — `node --version`. Below 22.5 there is no
+   local fix except upgrading Node; tell the user which version they run
+   and that their other collections are unaffected.
+2. **`ExperimentalWarning: SQLite is an experimental feature`** printed
+   once on first use is EXPECTED on Node 22.x — it is a warning, not an
+   error; do not chase it.
+3. **Do not "repair" by converting the collection to `dataPath`** unless
+   the user asks — the records live inside the `.db` file, not as
+   `<id>.json` files; a schema flip alone would make the collection look
+   empty, not migrate it.
+
+Known limits of sqlite storage (by design, not bugs to fix in place):
+a db row so corrupt the backend can't parse it is skipped silently (the
+Repair pass reports schema violations by record id, but has no
+"malformed file" classification), and the completion/spawn watcher
+reconciles the WHOLE collection per db change (no per-record events).
+
 ## Fallback
 
 If none of the above matches the failing tool output:
@@ -189,6 +278,8 @@ stay in sync.
   listing `/app/server/agent/mcp-server.ts`.
 - Sandbox (Docker) mode only. The broker dies **permanently** — it fails on every manual retry
   too (contrast the transient scheduler race below, which succeeds on a manual re-run).
+- Three causes share this message. Only this one names a missing module in the log; if the log
+  has no `Cannot find module`, check the scheduler race and the frozen-CLI section below.
 
 ### Cause
 
@@ -261,9 +352,141 @@ so it should be rare. It is NOT a module-resolution problem — the mounts / `di
 Just re-run the task. If it recurs often on a busy schedule, spread the tasks across different
 minutes rather than stacking them on the same one.
 
+If a manual re-run fails too, it isn't this race — check the frozen-CLI section below.
+
 ### Regression coverage
 
 `.github/workflows/docker_sandbox_windows.yaml` boots the real `mcp-server.ts` inside a Linux
 container from a Windows host (WSL2 + native `dockerd`), with the same mounts / env / argv the
 shipped builders produce, and asserts `handlePermission` comes back over the MCP handshake. See
 `docs/windows-docker-ci.md`.
+
+## Sandbox CLI frozen at an old version — `handlePermission not found` that `docker rmi` won't fix
+
+### Symptoms
+
+- The SAME `MCP tool mcp__mulmoclaude__handlePermission ... not found` message as the two
+  sections above. Sandbox (Docker) mode only.
+- Fails on cold start and the automatic replay fails with it, so it looks like the permanent
+  load failure — but the mounts and `dist` are fine.
+- The tell: the CLI **inside the image** is older than the host's. Anything before 2.1.206
+  crashes when `--permission-prompt-tool` is referenced before the broker connects, instead
+  of waiting for it.
+- Deleting the image (`yarn sandbox:remove`) and letting it rebuild leaves the version
+  unchanged.
+
+### Cause
+
+`Dockerfile.sandbox` installs the CLI unpinned (`RUN npm install -g @anthropic-ai/claude-code
+tsx`), so the image freezes whatever was latest when it was built. Two mechanisms then keep it
+frozen:
+
+1. `ensureSandboxImage()` (`server/system/docker.ts`) rebuilds only when the **Dockerfile's
+   SHA** changes. A new CLI release upstream doesn't change that SHA, so nothing retriggers.
+2. Deleting the image does not delete the **build cache**. The rebuild reuses the cached
+   `npm install -g` layer (it reports `CACHED` in 0.0s) and reinstalls nothing.
+
+So the usual "remove it and let it rebuild" reflex genuinely does nothing here, which is why
+this one burns time.
+
+### Fix
+
+Check the version inside the image — the host's `claude --version` says nothing about it, and
+the entrypoint override is required because the image's ENTRYPOINT is the sandbox script:
+
+```bash
+docker run --rm --entrypoint claude mulmoclaude-sandbox --version
+```
+
+If it's behind, drop the image AND the build cache, then let the next run rebuild:
+
+```bash
+yarn sandbox:remove          # docker rmi mulmoclaude-sandbox
+docker builder prune -a -f   # the step that actually invalidates the npm layer
+```
+
+`docker builder prune -a -f` clears the builder cache for the whole daemon, not just this
+image, so unrelated builds are slower once afterwards. That is the cost of the fix, not a
+sign something went wrong.
+
+The CLI is deliberately left unpinned (#2202), so this can recur whenever an upstream fix
+matters to you — the check above is the way to rule it in or out.
+
+---
+
+## Google tool — link / credential / API errors
+
+### Symptoms
+
+- The `google` tool (or a `google.calendar.*` remote command) fails with **"Google account not linked on this host"**.
+- **"Google sign-in service unreachable"** or **"Google sign-in service returned HTTP …"**.
+- **"multiple client_secret_*.json files found"**.
+- **"Google Calendar API: HTTP 403"** with a hint about enabling the API.
+- **"could not obtain a Google access token"** (grant revoked).
+- `calendarListCalendars` / non-primary calendar lookups fail with **HTTP 401/403 / insufficient scope**, or the list comes back empty even though the user has other calendars.
+
+### Cause
+
+The `google` tool runs against a Google account linked **locally on this machine** — a refresh
+token stored at `~/.config/mulmo/google-token.json` (mode 600), obtained through a browser
+consent (loopback + PKCE). This is independent of claude.ai Google connectors.
+
+Two ways the link can be minted, and the tool picks automatically:
+
+- **Default**: the user just clicks link and consents. The mulmoserver broker applies the OAuth
+  client secret for the token exchange / renewal (Google requires one); it stores nothing —
+  the tokens live only on this machine. **The user needs no Google Cloud setup.**
+- **Own client** (advanced / self-hosters): if `~/.secrets/client_secret_*.json` exists, the
+  whole flow stays on this machine and the broker is never contacted.
+
+### Fix
+
+- **Not linked / grant revoked** — ask the user to link (or re-link) the account from this app's
+  settings, then retry. Do NOT tell them to create a Google Cloud project, and do NOT try to
+  create or edit the token file yourself.
+- **Calendar-list / non-primary lookup fails with insufficient scope (or lists nothing)** — the
+  account was linked before the calendar-list read scope (`calendar.calendarlist.readonly`) was
+  added, so the stored grant predates it. Ask the user to re-link from settings to add the scope,
+  then retry. Reading events on a non-primary calendar by id needs no re-link once the calendar
+  list is visible.
+- **Sign-in service unreachable / HTTP error** — the broker is down or the network is blocked.
+  It is only needed to link and to renew an expired access token; ask the user to retry shortly.
+  (A user with their own `~/.secrets/client_secret_*.json` never depends on it.)
+- **Multiple client secrets** — the user has several `client_secret_*.json` in `~/.secrets/`;
+  a stored refresh token pairs with exactly one OAuth client, so the choice is refused rather
+  than guessed at. Ask them to keep one — or remove all of them to use the default flow.
+- **HTTP 403 from a Google API** — the API is not enabled for the Cloud project behind the
+  client in use. With their own client, ask them to enable that API in the Cloud Console
+  (APIs & Services → Library — the error names it: "Google Calendar API", "Google Tasks API",
+  or "Google Drive API"), then retry — no re-link needed. On the default (broker) flow this
+  should not happen; report it rather than sending the user to the Console.
+- **Drive shows nothing / "I can't find the user's file"** — not an error. The app holds the
+  `drive.file` scope, so it can only ever see files IT created; the user's wider Drive is
+  invisible by design. Say so plainly instead of implying an empty Drive.
+
+## Custom view — some images 429 / only a few thumbnails render
+
+### Symptoms
+
+- A collection's custom view renders records fine, but only a handful of its
+  `image`-type field thumbnails appear; the rest stay placeholders.
+- The view's error UI (or console) shows **HTTP 429** from
+  `<dataUrl>/image` with **"too many concurrent queries for this collection —
+  retry shortly"**.
+
+### Cause
+
+The view resolves every image at once — typically a `Promise.all` over all
+records firing one `GET <dataUrl>/image` each. The host caps in-flight
+`/image` + `/query` requests at **4 per collection** (each request re-scans
+the records for authorization), and answers the overflow 429. The paths are
+valid; only the burst is.
+
+### Fix
+
+Edit the view's image-resolution code (`views/*.html` under the collection's
+skill directory) to throttle: a small worker pool (≤ 3 concurrent) draining a
+queue of paths, with one short-delay retry on 429. See the throttled-resolver
+example in `custom-view.md` ("Displaying images"). Do NOT widen the server
+cap, switch to base64-embedding images in the HTML, or treat the 429'd paths
+as bad values.

@@ -100,6 +100,7 @@ export const ROLES: Role[] = [
       // installed runtime plugins (`~/mulmoclaude/plugins/*`) are
       // added to roles via Settings → Roles.
       TOOL_NAMES.manageSpotify,
+      TOOL_NAMES.google,
     ],
     queries: [
       // Collection-creation starters moved to the Collections "New collection"
@@ -451,7 +452,3 @@ export const BUILTIN_ROLE_IDS = {
 export type BuiltInRoleId = (typeof BUILTIN_ROLE_IDS)[keyof typeof BUILTIN_ROLE_IDS];
 
 export const DEFAULT_ROLE_ID: BuiltInRoleId = BUILTIN_ROLE_IDS.general;
-
-export function getRole(roleId: string): Role {
-  return ROLES.find((role) => role.id === roleId) ?? ROLES[0];
-}

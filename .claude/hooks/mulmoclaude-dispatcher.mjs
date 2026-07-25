@@ -126,7 +126,7 @@ async function handleConfigRefresh(payload) {
   await safePost(req);
 }
 
-// packages/core/dist/collection/paths.js
+// packages/core/dist/templatePath-k_WNbL_Q.js
 var TEMPLATES_PREFIX = "templates/";
 function isSafeTemplatePath(value) {
   if (value.length === 0 || value.includes("\\") || value.startsWith("/")) return false;
@@ -137,8 +137,8 @@ function isSafeActionTemplatePath(value) {
 }
 
 // packages/core/dist/skill-bridge/index.js
-import path3 from "node:path";
 import { mkdirSync, readFileSync as readFileSync2, renameSync, rmSync, writeFileSync } from "node:fs";
+import path3 from "node:path";
 var DATA_SKILLS_DIR = path3.join("data", "skills");
 var CLAUDE_SKILLS_DIR = path3.join(".claude", "skills");
 var SKILL_FILENAME = "SKILL.md";
@@ -201,14 +201,17 @@ function mirrorSkillDelete(workspaceRoot2, slug) {
   return { dest };
 }
 
-// server/utils/errors.ts
+// packages/core/dist/dist-Cwk0e12G.js
+function isRecord(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+function hasStringProp(value, key) {
+  return isRecord(value) && typeof value[key] === "string";
+}
 function errorMessage(err, fallback) {
   if (err instanceof Error) return err.message;
-  if (err !== null && typeof err === "object") {
-    const obj = err;
-    if (typeof obj.details === "string" && obj.details) return obj.details;
-    if (typeof obj.message === "string" && obj.message) return obj.message;
-  }
+  if (hasStringProp(err, "details") && err.details) return err.details;
+  if (hasStringProp(err, "message") && err.message) return err.message;
   if (fallback !== void 0) return fallback;
   return String(err);
 }
@@ -266,10 +269,7 @@ async function handleSkillBridge(payload) {
 // server/workspace/hooks/handlers/wikiSnapshot.ts
 import path5 from "node:path";
 
-// src/lib/wiki-page/paths.ts
-import path4 from "node:path";
-
-// src/lib/wiki-page/slug.ts
+// packages/core/dist/slug-CdN-pQX1.js
 function isSafeSlug(slug) {
   if (slug.length === 0) return false;
   if (slug === "." || slug === "..") return false;
@@ -278,14 +278,15 @@ function isSafeSlug(slug) {
   return true;
 }
 
-// src/lib/wiki-page/paths.ts
+// packages/core/dist/wiki/paths.js
+import path4 from "node:path";
 function wikiSlugFromAbsPath(absPath, pagesDir) {
   const rel = path4.relative(pagesDir, absPath);
   if (rel.length === 0) return null;
   if (path4.isAbsolute(rel)) return null;
   if (rel.includes(path4.sep)) return null;
   if (!rel.endsWith(".md")) return null;
-  const slug = rel.slice(0, -".md".length);
+  const slug = rel.slice(0, -3);
   if (!isSafeSlug(slug)) return null;
   return slug;
 }
